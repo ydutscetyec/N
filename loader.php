@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
   z-index: 99999;
   background: #050a14; /* Very dark, almost black for better contrast */
   overflow: hidden;
-  transition: opacity .8s ease, visibility .8s ease;
+  transition: opacity .35s ease, visibility .35s ease;
 }
 .ab-load.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
 
@@ -77,7 +77,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   color: #e1b64a; 
   margin-bottom: 10px;
   opacity: 0;
-  animation: fadeUp .8s ease .2s forwards;
+  animation: fadeUp .35s ease .04s forwards;
 }
 
 /* ========================================== */
@@ -109,7 +109,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   background-clip: text;
   
   /* Animation */
-  animation: dost-light-sweep 4s infinite ease-in-out;
+  animation: dost-light-sweep 1.6s infinite ease-in-out;
   filter: drop-shadow(0 0 20px rgba(255,255,255,0.1));
 }
 
@@ -136,7 +136,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   margin: 30px auto 0;
   background: linear-gradient(90deg, transparent, #c89434, transparent);
   opacity: 0;
-  animation: fadeUp .8s ease .4s forwards;
+  animation: fadeUp .35s ease .10s forwards;
 }
 
 /* Progress Bar */
@@ -148,7 +148,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   border-radius: 999px; 
   overflow: hidden;
   opacity: 0;
-  animation: fadeUp .8s ease .5s forwards;
+  animation: fadeUp .35s ease .16s forwards;
 }
 
 .ab-load__bar i {
@@ -202,7 +202,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
 .ab-load.is-waiting .ab-load__bar { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ab-load { transition: opacity .3s ease; }
+  .ab-load { transition: opacity .2s ease; }
   .ab-load__word { animation: none; background-position: center; color: #fff; -webkit-text-fill-color: #fff; }
   .ab-load__kicker, .ab-load__rule, .ab-load__bar { animation: none; opacity: 1; }
 }
@@ -212,7 +212,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
 (function () {
   'use strict';
 
-  var LOAD_DURATION    = 1200; // How long the loader stays (ms)
+  var LOAD_DURATION    = 500;  // How long the loader stays (ms)
   var ONCE_PER_SESSION = false; // Set to true if you only want it to show once per tab session
 
   var root   = document.getElementById('abLoad');
@@ -264,7 +264,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
     document.body && document.body.classList.remove('ab-load-lock');
     setTimeout(function () {
       root.parentNode && root.parentNode.removeChild(root);
-    }, 800);
+    }, 350); // must match the CSS opacity transition above
   }
 
   skip.addEventListener('click', dismiss);

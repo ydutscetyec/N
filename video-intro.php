@@ -2,7 +2,9 @@
 /**
  * Ang Bantayog — full-screen video intro.
  *
- * Plays on every page load, ahead of the light-sweep loader in loader.php.
+ * Plays once per visit, ahead of the light-sweep loader in loader.php. The
+ * "seen" flag lives in sessionStorage, so it survives clicking around the
+ * site and resets when the tab is closed.
  * When it finishes it fires an "ab-intro-done" event; the loader waits for
  * that before starting its own timer, so the two never overlap.
  */
@@ -90,6 +92,28 @@ $ab_intro_poster = get_template_directory_uri() . '/assets/intro-poster.jpg';
 	var docEl = document.documentElement;
 
 	if (!root) { return; }
+
+	var SEEN_KEY = 'ab-intro-seen';
+
+	function seen() {
+		try { return sessionStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return false; }
+	}
+	function markSeen() {
+		try { sessionStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+	}
+
+	// Already played in this tab, so the reader is moving around inside the
+	// site rather than arriving at it. Pull the overlay out before it paints
+	// and tell the loader it has nothing to wait for.
+	if (seen()) {
+		window.abIntroDone = true;
+		if (root.parentNode) { root.parentNode.removeChild(root); }
+		return;
+	}
+
+	// Marked up front, not on finish: a reader who clicks a link halfway
+	// through should not get the intro again on the next page.
+	markSeen();
 
 	var finished = false;
 	var capTimer = null;

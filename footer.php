@@ -47,6 +47,8 @@
   <button class="back-to-top" id="backToTop"
           aria-label="<?php esc_attr_e( 'Bumalik sa itaas', 'ang-bantayog' ); ?>">&#8593;</button>
 
+  <?php get_template_part( 'bg-music' ); ?>
+
   <script>
   (function () {
     var root = document.documentElement;
