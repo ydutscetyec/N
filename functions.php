@@ -139,14 +139,173 @@ function angbantayog_badge_labels( $post_id ) {
 /**
  * Fallback primary menu
  */
+/**
+ * Sub-sections that hang off a top-level nav item.
+ *
+ * Keyed by parent slug; each child is slug => label. The slugs are resolved
+ * through angbantayog_section_url(), so they follow the same category lookup
+ * as the rest of the nav.
+ */
+function angbantayog_nav_children( $slug ) {
+	$map = array(
+		'opinyon' => array(
+			'editoryal' => __( 'Editoryal', 'ang-bantayog' ),
+			'kolum'     => __( 'Kolum', 'ang-bantayog' ),
+		),
+	);
+
+	$map = apply_filters( 'angbantayog_nav_children_map', $map );
+
+	return isset( $map[ $slug ] ) ? $map[ $slug ] : array();
+}
+
+/**
+ * Create the Opinyon sub-categories once, if they are not already there.
+ *
+ * after_switch_theme has long since fired on a live site, so this runs on
+ * init behind an option flag rather than on activation.
+ */
+function angbantayog_ensure_nav_subcategories() {
+	if ( '1' === get_option( 'angbantayog_nav_subcats_done' ) ) {
+		return;
+	}
+
+	$parent = get_category_by_slug( 'opinyon' );
+	if ( ! $parent ) {
+		return; // Opinyon itself is missing; nothing sensible to parent to yet.
+	}
+
+	foreach ( array( 'editoryal' => 'Editoryal', 'kolum' => 'Kolum' ) as $slug => $name ) {
+		if ( ! get_category_by_slug( $slug ) ) {
+			wp_insert_term( $name, 'category', array(
+				'slug'   => $slug,
+				'parent' => $parent->term_id,
+			) );
+		}
+	}
+
+	update_option( 'angbantayog_nav_subcats_done', '1' );
+}
+add_action( 'init', 'angbantayog_ensure_nav_subcategories' );
+
+/**
+ * Is the reader currently inside this section?
+ *
+ * Matches the category archive itself, any of its sub-categories, a single
+ * post filed under it, and the page of the same slug. Compares term IDs
+ * rather than URLs, so it keeps working whatever the permalink structure is
+ * -- including the ?cat=3 form you get before pretty permalinks are on.
+ */
+function angbantayog_is_section_current( $slug ) {
+	if ( 'home' === $slug ) {
+		return is_front_page();
+	}
+	if ( is_front_page() ) {
+		return false;
+	}
+	if ( is_page() ) {
+		return is_page( $slug );
+	}
+
+	$term_ids = array();
+
+	if ( is_category() ) {
+		$queried = get_queried_object();
+		if ( $queried && isset( $queried->term_id ) ) {
+			$term_ids[] = (int) $queried->term_id;
+		}
+	} elseif ( is_single() ) {
+		foreach ( (array) get_the_category() as $cat ) {
+			$term_ids[] = (int) $cat->term_id;
+		}
+	}
+
+	if ( ! $term_ids ) {
+		return false;
+	}
+
+	$section = get_category_by_slug( $slug );
+	if ( ! $section ) {
+		return false;
+	}
+	$section_id = (int) $section->term_id;
+
+	foreach ( $term_ids as $term_id ) {
+		if ( $term_id === $section_id ) {
+			return true;
+		}
+		$ancestors = array_map( 'intval', get_ancestors( $term_id, 'category' ) );
+		if ( in_array( $section_id, $ancestors, true ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Mark menu items built in Appearance > Menus as current.
+ *
+ * WordPress does this itself for items added as Category or Page objects,
+ * but not for plain custom links, which is how most of these menus get put
+ * together. This fills that gap by matching the item URL against the current
+ * category, its ancestors, or the current page.
+ */
+function angbantayog_mark_current_menu_items( $classes, $item ) {
+	$known = array( 'current-menu-item', 'current-menu-parent', 'current-menu-ancestor', 'current-cat', 'current-cat-parent' );
+	foreach ( $known as $already ) {
+		if ( in_array( $already, (array) $classes, true ) ) {
+			return $classes;
+		}
+	}
+
+	$url = isset( $item->url ) ? untrailingslashit( strtok( $item->url, '#' ) ) : '';
+	if ( ! $url ) {
+		return $classes;
+	}
+
+	$targets = array();
+
+	if ( is_front_page() ) {
+		$targets[] = untrailingslashit( home_url( '/' ) );
+	} elseif ( is_page() ) {
+		$targets[] = untrailingslashit( get_permalink( get_queried_object_id() ) );
+	} else {
+		$term_ids = array();
+		if ( is_category() ) {
+			$queried = get_queried_object();
+			if ( $queried && isset( $queried->term_id ) ) {
+				$term_ids[] = (int) $queried->term_id;
+			}
+		} elseif ( is_single() ) {
+			foreach ( (array) get_the_category() as $cat ) {
+				$term_ids[] = (int) $cat->term_id;
+			}
+		}
+		foreach ( $term_ids as $term_id ) {
+			$targets[] = untrailingslashit( get_category_link( $term_id ) );
+			foreach ( get_ancestors( $term_id, 'category' ) as $ancestor_id ) {
+				$targets[] = untrailingslashit( get_category_link( $ancestor_id ) );
+			}
+		}
+	}
+
+	if ( in_array( $url, $targets, true ) ) {
+		$classes[] = 'active';
+	}
+
+	return $classes;
+}
+add_filter( 'nav_menu_css_class', 'angbantayog_mark_current_menu_items', 10, 2 );
+
 function angbantayog_fallback_menu() {
 	$links = array(
-		array( 'label' => __( 'Home', 'ang-bantayog' ), 'url' => home_url( '/' ) ),
-		array( 'label' => __( 'Balita', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'balita' ) ),
-		array( 'label' => __( 'Opinyon', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'opinyon' ) ),
-		array( 'label' => __( 'Lathalain', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'lathalain' ) ),
-		array( 'label' => __( 'Isports', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'isports' ) ),
-		array( 'label' => __( 'Multimedia', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'multimedia' ) ),
+		array( 'slug' => 'home', 'label' => __( 'Home', 'ang-bantayog' ), 'url' => home_url( '/' ) ),
+		array( 'slug' => 'balita', 'label' => __( 'Balita', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'balita' ) ),
+		array( 'slug' => 'opinyon', 'label' => __( 'Opinyon', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'opinyon' ) ),
+		array( 'slug' => 'lathalain', 'label' => __( 'Lathalain', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'lathalain' ) ),
+		array( 'slug' => 'isports', 'label' => __( 'Isports', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'isports' ) ),
+		array( 'slug' => 'multimedia', 'label' => __( 'Multimedia', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'multimedia' ) ),
 	);
 
 	$about = get_page_by_path( 'about' );
@@ -154,15 +313,47 @@ function angbantayog_fallback_menu() {
 		$about = get_page_by_path( 'tungkol-sa-amin' );
 	}
 	$links[] = array(
+		'slug'  => $about ? $about->post_name : 'tungkol-sa-amin',
 		'label' => __( 'Tungkol Sa Amin', 'ang-bantayog' ),
 		'url'   => $about ? get_permalink( $about ) : home_url( '/tungkol-sa-amin/' ),
 	);
 
 	echo '<ul id="mainMenu" class="nav__menu">';
+
 	foreach ( $links as $link ) {
-		$active = ( is_front_page() && $link['url'] === home_url( '/' ) ) ? ' class="active"' : '';
-		printf( '<li><a%s href="%s">%s</a></li>', $active, esc_url( $link['url'] ), esc_html( $link['label'] ) );
+		$children = angbantayog_nav_children( $link['slug'] );
+		$classes  = array();
+
+		if ( angbantayog_is_section_current( $link['slug'] ) ) {
+			$classes[] = 'active';
+		}
+		if ( $children ) {
+			$classes[] = 'menu-item-has-children';
+		}
+
+		printf(
+			'<li class="%s"><a href="%s">%s</a>',
+			esc_attr( implode( ' ', $classes ) ),
+			esc_url( $link['url'] ),
+			esc_html( $link['label'] )
+		);
+
+		if ( $children ) {
+			echo '<ul class="sub-menu">';
+			foreach ( $children as $child_slug => $child_label ) {
+				printf(
+					'<li class="%s"><a href="%s">%s</a></li>',
+					esc_attr( angbantayog_is_section_current( $child_slug ) ? 'active' : '' ),
+					esc_url( angbantayog_section_url( $child_slug ) ),
+					esc_html( $child_label )
+				);
+			}
+			echo '</ul>';
+		}
+
+		echo '</li>';
 	}
+
 	echo '</ul>';
 }
 
