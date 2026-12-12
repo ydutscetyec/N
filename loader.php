@@ -1,6 +1,13 @@
 <?php
 /**
- * Ang Bantayog — DOST Style Light Sweep Loader
+ * Ang Bantayog — light sweep loader
+ *
+ * Colours come from the brand variables in style.css. --teal, --teal-deep,
+ * --aqua and --aqua-lit are NOT remapped by [data-theme="dark"], so the
+ * splash looks the same in light and dark mode, which is what you want for
+ * a masthead. Every var carries a literal fallback: if style.css is slow or
+ * missing, a transparent full-screen overlay would be worse than a wrong
+ * colour.
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -29,10 +36,10 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 <style id="ab-load-css">
 /* Base Overlay */
 .ab-load {
-  position: fixed; 
-  inset: 0; 
+  position: fixed;
+  inset: 0;
   z-index: 99999;
-  background: #050a14; /* Very dark, almost black for better contrast */
+  background: var(--teal-deep, #661222);
   overflow: hidden;
   transition: opacity .35s ease, visibility .35s ease;
 }
@@ -40,21 +47,25 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
 
-.ab-load__bg { 
-  position: absolute; 
-  inset: 0; 
+/* Lit from the middle like the masthead, falling off to near-black maroon. */
+.ab-load__bg {
+  position: absolute;
+  inset: 0;
   z-index: 1;
-  background: radial-gradient(circle at center, #0d1b2a 0%, #000000 100%);
+  background: radial-gradient(circle at 50% 42%,
+    #a81825 0%,
+    var(--teal-deep, #661222) 52%,
+    #39090f 100%);
 }
 
 /* Layout */
 .ab-load__stage {
-  position: absolute; 
+  position: absolute;
   inset: 0;
-  display: flex; 
+  display: flex;
   justify-content: center;
   align-items: center;
-  padding: 24px; 
+  padding: 24px;
   text-align: center;
   z-index: 4;
 }
@@ -66,98 +77,101 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   width: 100%;
 }
 
-/* "Ang" Kicker */
+/* Kicker */
 .ab-load__kicker {
   display: block;
-  font-family: "Figtree", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--nav, "Archivo", "Segoe UI", system-ui, sans-serif);
   font-size: clamp(.8rem, 2vw, 1rem);
-  font-weight: 800; 
-  letter-spacing: .8em; 
+  font-weight: 700;
+  letter-spacing: .8em;
   text-transform: uppercase;
-  color: #e1b64a; 
+  color: var(--aqua, #ffc000);
   margin-bottom: 10px;
   opacity: 0;
   animation: fadeUp .35s ease .04s forwards;
 }
 
 /* ========================================== */
-/* DOST LIGHT SWEEP EFFECT                    */
+/* LIGHT SWEEP                                */
 /* ========================================== */
 .ab-load__word {
   display: block;
-  font-family: "Figtree", "Segoe UI", system-ui, sans-serif;
-  font-size: clamp(2.5rem, 10vw, 6rem);
+  /* Same face as the real masthead, so the splash reads as the nameplate
+     rather than as a different brand. */
+  font-family: var(--masthead, "Bitter", Georgia, serif);
+  font-size: clamp(2.2rem, 9vw, 5.4rem);
   font-weight: 900;
-  line-height: 1; 
-  letter-spacing: -0.02em;
-  
-  /* Base dim text */
-  color: rgba(255, 255, 255, 0.08); 
-  
-  /* The Light Gradient */
+  line-height: 1;
+  letter-spacing: -.03em;
+
+  /* Resting state stays clearly legible: the old .12 alpha was tuned for a
+     near-black backdrop and all but disappeared against maroon. The sweep
+     adds shine on top rather than being the only thing that reveals the
+     word. */
+  color: rgba(246, 244, 242, .34);
+
   background: linear-gradient(
-    120deg, 
-    rgba(255, 255, 255, 0.08) 0%, 
-    rgba(255, 255, 255, 0.08) 35%, 
-    #ffffff 50%, /* Bright white center of the light */
-    rgba(255, 255, 255, 0.08) 65%, 
-    rgba(255, 255, 255, 0.08) 100%
+    120deg,
+    rgba(246, 244, 242, .34) 0%,
+    rgba(246, 244, 242, .34) 35%,
+    #fff6e0 50%,              /* warm highlight, not clinical white */
+    rgba(246, 244, 242, .34) 65%,
+    rgba(246, 244, 242, .34) 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  
-  /* Animation */
-  animation: dost-light-sweep 1.6s infinite ease-in-out;
-  filter: drop-shadow(0 0 20px rgba(255,255,255,0.1));
+
+  animation: ab-light-sweep 1.6s infinite ease-in-out;
+  filter: drop-shadow(0 0 20px rgba(255, 192, 0, .12));
 }
 
-/* The actual sweeping motion */
-@keyframes dost-light-sweep {
-  0% { 
-    background-position: 150% 0; 
-    filter: drop-shadow(0 0 0px rgba(255,255,255,0));
+/* Gold glow as the light crosses, picking up --aqua. */
+@keyframes ab-light-sweep {
+  0% {
+    background-position: 150% 0;
+    filter: drop-shadow(0 0 0 rgba(255, 192, 0, 0));
   }
-  50% { 
-    filter: drop-shadow(0 0 30px rgba(255,255,255,0.6)); /* Glow when light is in center */
+  50% {
+    filter: drop-shadow(0 0 30px rgba(255, 192, 0, .55));
   }
-  100% { 
-    background-position: -150% 0; 
-    filter: drop-shadow(0 0 0px rgba(255,255,255,0));
+  100% {
+    background-position: -150% 0;
+    filter: drop-shadow(0 0 0 rgba(255, 192, 0, 0));
   }
 }
 /* ========================================== */
 
 /* Gold Rule Line */
 .ab-load__rule {
-  width: min(300px, 60vw); 
-  height: 1px; 
+  width: min(300px, 60vw);
+  height: 1px;
   margin: 30px auto 0;
-  background: linear-gradient(90deg, transparent, #c89434, transparent);
+  background: linear-gradient(90deg, transparent, var(--aqua, #ffc000), transparent);
   opacity: 0;
   animation: fadeUp .35s ease .10s forwards;
 }
 
 /* Progress Bar */
 .ab-load__bar {
-  width: min(250px, 50vw); 
-  height: 2px; 
+  width: min(250px, 50vw);
+  height: 2px;
   margin: 20px auto 0;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 999px; 
+  background: rgba(246, 244, 242, .16);
+  border-radius: 999px;
   overflow: hidden;
   opacity: 0;
   animation: fadeUp .35s ease .16s forwards;
 }
 
 .ab-load__bar i {
-  display: block; 
-  height: 100%; 
+  display: block;
+  height: 100%;
   width: 0%;
-  background: #e1b64a;
+  background: var(--aqua, #ffc000);
   border-radius: 999px;
-  box-shadow: 0 0 10px #e1b64a;
+  box-shadow: 0 0 10px var(--aqua, #ffc000);
 }
 
 @keyframes fadeUp {
@@ -167,30 +181,31 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
 
 /* Skip Button */
 .ab-load__skip {
-  position: absolute; 
-  right: 20px; 
-  top: 20px; 
+  position: absolute;
+  right: 20px;
+  top: 20px;
   z-index: 5;
-  padding: 8px 18px; 
+  padding: 8px 18px;
   border-radius: 999px;
-  border: 1px solid rgba(200, 148, 52, .3);
-  background: rgba(0, 0, 0, .5);
-  color: rgba(255, 255, 255, .6);
-  font-family: "Figtree", sans-serif;
-  font-size: .6rem; 
-  font-weight: 800;
-  letter-spacing: .16em; 
+  border: 1px solid rgba(255, 192, 0, .38);
+  background: rgba(57, 9, 15, .55);
+  color: rgba(246, 244, 242, .75);
+  font-family: var(--nav, "Archivo", "Segoe UI", system-ui, sans-serif);
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .16em;
   text-transform: uppercase;
   cursor: pointer;
   backdrop-filter: blur(8px);
-  transition: all .3s ease;
+  transition: background-color .3s ease, color .3s ease, border-color .3s ease;
 }
 
-.ab-load__skip:hover { 
-  background: rgba(200, 148, 52, .2); 
-  color: #fff;
-  border-color: #c89434;
+.ab-load__skip:hover {
+  background: rgba(255, 192, 0, .18);
+  color: #fff6e0;
+  border-color: var(--aqua, #ffc000);
 }
+.ab-load__skip:focus-visible { outline: 2px solid var(--aqua, #ffc000); outline-offset: 3px; }
 
 .admin-bar .ab-load__skip { top: 52px; }
 
@@ -203,7 +218,13 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .ab-load { transition: opacity .2s ease; }
-  .ab-load__word { animation: none; background-position: center; color: #fff; -webkit-text-fill-color: #fff; }
+  .ab-load__word {
+    animation: none;
+    background-position: center;
+    color: #f6f4f2;
+    -webkit-text-fill-color: #f6f4f2;
+    filter: none;
+  }
   .ab-load__kicker, .ab-load__rule, .ab-load__bar { animation: none; opacity: 1; }
 }
 </style>
