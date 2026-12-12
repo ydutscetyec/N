@@ -406,10 +406,31 @@ body[class*="category-"] .section-heading, body[class*="section-"] .section-head
    16. Lead row alignment
    ========================================================================== */
 @media (min-width: 1081px) {
-  .lead-grid { --lead-h: 560px; }
-  .lead-grid .lead-main .hero-card__media img { aspect-ratio: auto; height: var(--lead-h); }
-  .lead-picks .pick-card__media img { aspect-ratio: auto; height: calc((var(--lead-h) - 14px) / 2); }
-  .lead-sikat .rank-list { height: var(--lead-h); grid-auto-rows: 1fr; }
+  .lead-grid {
+    --lead-h: 560px;     /* content height under each heading */
+    --lead-head: 45px;   /* .band-head (31px) + its 14px margin-bottom */
+  }
+
+  /* The heights sit on the media CONTAINERS, not the images. A later blanket
+     rule forces height:100%!important onto .hero-card__media img and
+     .pick-card__media img; the old version of this block set heights on the
+     images themselves, so that rule silently cancelled the leveling and the
+     three columns ended 224px apart. Sizing the container and letting the
+     image fill it cooperates with that rule instead of fighting it. */
+  .lead-grid .lead-main .hero-card__media { height: var(--lead-h); }
+  .lead-grid .lead-main .hero-card__media img { aspect-ratio: auto !important; height: 100% !important; }
+
+  /* .lead-picks is a flex column, so the cards divide whatever is left after
+     the heading and the gaps. That stays correct if the gap changes or a
+     third pick is added -- the old hardcoded "(--lead-h - 14px) / 2" assumed
+     a 14px gap that a later rule had already changed to 6px. */
+  .lead-grid .lead-picks { height: calc(var(--lead-h) + var(--lead-head)); }
+  .lead-grid .lead-picks .band-head { flex: 0 0 auto; }
+  .lead-grid .lead-picks .pick-card { flex: 1 1 0; min-height: 0; }
+  .lead-grid .lead-picks .pick-card__media { display: block; height: 100%; }
+  .lead-grid .lead-picks .pick-card__media img { aspect-ratio: auto !important; height: 100% !important; }
+
+  .lead-grid .lead-sikat .rank-list { height: var(--lead-h); grid-auto-rows: 1fr; }
 }
 .lead-grid .band-head { position: relative; min-height: 0; align-items: flex-end; margin-bottom: 14px; }
 .lead-grid .slider-nav { position: absolute; right: 0; bottom: 8px; padding-bottom: 0; }
