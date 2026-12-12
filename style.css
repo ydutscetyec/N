@@ -199,7 +199,7 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: 900; line-height: 1.1
 @supports (-webkit-text-stroke: 1px black) { .rank__num { color: transparent; -webkit-text-stroke: 1.5px var(--accent); } }
 .rank__media img { width: 62px; height: 46px; object-fit: cover; border-radius: 0; }
 .rank__body h3 { font-size: .84rem; line-height: 1.3; }
-.rank__body .eyebrow { font-size: .58rem; }
+.rank__body .eyebrow { font-size: .72rem; }
 .rank--empty { display: block; padding: 18px; color: var(--ink-soft); font-size: .9rem; }
 
 /* ==========================================================================
@@ -464,7 +464,7 @@ body[class*="category-"] .section-heading, body[class*="section-"] .section-head
 #balita .card__media img, #nakaligtaan .card__media img { width: 100% !important; aspect-ratio: 16 / 11 !important; object-fit: cover !important; height: auto !important; }
 #balita .card__title, #nakaligtaan .card__title { font-size: 0.85rem !important; line-height: 1.3 !important; padding: 8px 8px 0 !important; margin: 0 !important; }
 #balita .card .byline, #nakaligtaan .card .byline { font-size: 0.65rem !important; padding: 4px 8px 10px !important; margin: 0 !important; }
-#balita .tag--pinned, #nakaligtaan .tag--pinned { left: 6px !important; bottom: 6px !important; padding: 2px 5px !important; font-size: 0.55rem !important; }
+#balita .tag--pinned, #nakaligtaan .tag--pinned { left: 6px !important; bottom: 6px !important; padding: 2px 5px !important; font-size: 0.7rem !important; }
 #balita .card, #nakaligtaan .card { overflow: hidden !important; }
 
 /* ==========================================================================
@@ -519,7 +519,7 @@ body[class*="category-"] .section-heading, body[class*="section-"] .section-head
 .balita-side-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .balita-side-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
 .balita-side-item__media img { width: 72px; height: 56px; object-fit: cover; border-radius: var(--radius); }
-.balita-side-item__body .eyebrow { font-size: 0.58rem; margin: 0 0 3px; }
+.balita-side-item__body .eyebrow { font-size: 0.72rem; margin: 0 0 3px; }
 .balita-side-item__body h3 { font-size: 0.82rem; line-height: 1.3; margin: 0; }
 .balita-side-item__body h3 a { color: var(--ink); }
 .balita-side-item__body h3 a:hover { color: var(--accent); }
@@ -986,3 +986,44 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 
 /* Trailing letter-spacing pushes the last item's underline a touch wide. */
 .nav__menu a { text-indent: .15em; }
+
+/* ==========================================================================
+   26. Back to top
+   ========================================================================== */
+/* The button has been in footer.php all along with no styling anywhere in
+   this file, so it rendered as a plain unstyled button in normal page flow.
+   footer.php adds .visible once the reader is past 400px. Stacked above
+   .ab-bgm (bottom: 62px) and .theme-toggle (bottom: 18px). */
+.back-to-top {
+  position: fixed;
+  right: 18px;
+  bottom: 110px;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #f6f4f2;
+  color: #6a6460;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity .25s ease, visibility .25s ease, transform .25s ease,
+              color .2s ease, background-color .35s ease;
+}
+[data-theme="dark"] .back-to-top { background: #1b1211; color: #a39a94; }
+.back-to-top.visible { opacity: 1; visibility: visible; transform: translateY(0); }
+.back-to-top:hover { color: var(--accent); }
+.back-to-top:focus-visible { outline: 2px solid #c89434; outline-offset: 3px; }
+
+@media (max-width: 560px) {
+  .back-to-top { right: 14px; bottom: 98px; width: 34px; height: 34px; }
+}

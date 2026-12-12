@@ -10,6 +10,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'ANGBANTAYOG_VERSION', '9.5' );
 
 /**
+ * Version a theme asset by its own modification time.
+ *
+ * The constant above never changes, so style.css?ver=9.5 stayed in every
+ * visitor's cache forever and edits simply did not reach them until they
+ * hard-reloaded. Keyed on filemtime, the URL changes the moment the file
+ * does, and stays cacheable in between.
+ */
+function angbantayog_asset_version( $relative ) {
+	$path = get_template_directory() . '/' . ltrim( $relative, '/' );
+	return file_exists( $path ) ? (string) filemtime( $path ) : ANGBANTAYOG_VERSION;
+}
+
+/**
  * Theme setup
  */
 function angbantayog_setup() {
@@ -72,8 +85,8 @@ add_filter( 'wp_resource_hints', 'angbantayog_font_preconnect', 10, 2 );
  * Enqueue styles and scripts
  */
 function angbantayog_scripts() {
-	wp_enqueue_style( 'ang-bantayog-style', get_stylesheet_uri(), array(), ANGBANTAYOG_VERSION );
-	wp_enqueue_script( 'ang-bantayog-script', get_template_directory_uri() . '/script.js', array(), ANGBANTAYOG_VERSION, true );
+	wp_enqueue_style( 'ang-bantayog-style', get_stylesheet_uri(), array(), angbantayog_asset_version( 'style.css' ) );
+	wp_enqueue_script( 'ang-bantayog-script', get_template_directory_uri() . '/script.js', array(), angbantayog_asset_version( 'script.js' ), true );
 }
 add_action( 'wp_enqueue_scripts', 'angbantayog_scripts' );
 
@@ -724,3 +737,117 @@ function ang_bantayog_responsivevoice() {
     }
 }
 add_action('wp_enqueue_scripts', 'ang_bantayog_responsivevoice');
+/* -------------------------------------------------------------------------
+   Document language
+   ------------------------------------------------------------------------- */
+
+/**
+ * Serve the front end as Filipino.
+ *
+ * WordPress was emitting lang="en-US" on a paper written in Filipino, so
+ * screen readers pronounced Tagalog with English phonetics and search
+ * engines indexed it as English. Filtered here rather than switching the
+ * site language in Settings, which would also translate the admin.
+ */
+function angbantayog_language_attributes( $output ) {
+	if ( is_admin() ) {
+		return $output;
+	}
+	if ( false === strpos( $output, 'lang=' ) ) {
+		return trim( $output . ' lang="fil"' );
+	}
+	return preg_replace( '/lang="[^"]*"/', 'lang="fil"', $output );
+}
+add_filter( 'language_attributes', 'angbantayog_language_attributes' );
+
+/* -------------------------------------------------------------------------
+   Social sharing metadata
+   ------------------------------------------------------------------------- */
+
+/**
+ * Open Graph, Twitter card and meta description tags.
+ *
+ * Without these, a story shared to Facebook -- which is how a school paper
+ * actually travels -- showed up as a bare URL with no headline, image or
+ * summary.
+ */
+function angbantayog_social_meta() {
+	if ( is_admin() || is_feed() || is_404() ) {
+		return;
+	}
+
+	$type  = 'website';
+	$url   = home_url( '/' );
+	$desc  = get_bloginfo( 'description' );
+	$image = '';
+	$title = wp_get_document_title();
+
+	if ( is_singular() ) {
+		$post_id = get_queried_object_id();
+		$type    = 'article';
+		$url     = get_permalink( $post_id );
+
+		$excerpt = get_the_excerpt( $post_id );
+		if ( ! $excerpt ) {
+			$excerpt = wp_strip_all_tags( strip_shortcodes( get_post_field( 'post_content', $post_id ) ) );
+		}
+		$desc = wp_trim_words( $excerpt, 32, '...' );
+
+		if ( has_post_thumbnail( $post_id ) ) {
+			$src = wp_get_attachment_image_src( get_post_thumbnail_id( $post_id ), 'angbantayog-featured' );
+			if ( $src ) {
+				$image = $src[0];
+			}
+		}
+	} elseif ( is_category() || is_tag() ) {
+		$term = get_queried_object();
+		if ( $term && ! is_wp_error( $term ) ) {
+			$url  = get_term_link( $term );
+			$term_desc = wp_strip_all_tags( term_description( $term ) );
+			$desc = $term_desc ? $term_desc : sprintf(
+				/* translators: %s: section name, e.g. Isports */
+				__( 'Mga kuwento sa ilalim ng %s.', 'ang-bantayog' ),
+				$term->name
+			);
+		}
+	}
+
+	if ( is_wp_error( $url ) || ! $url ) {
+		$url = home_url( '/' );
+	}
+	if ( ! $desc ) {
+		$desc = get_bloginfo( 'description' );
+	}
+	if ( ! $image ) {
+		$image = get_template_directory_uri() . '/assets/ang-bantayog-seal.png';
+	}
+
+	$tags = array(
+		array( 'name',     'description',      $desc ),
+		array( 'property', 'og:site_name',     get_bloginfo( 'name' ) ),
+		array( 'property', 'og:locale',        'fil_PH' ),
+		array( 'property', 'og:type',          $type ),
+		array( 'property', 'og:title',         $title ),
+		array( 'property', 'og:description',   $desc ),
+		array( 'property', 'og:url',           $url ),
+		array( 'property', 'og:image',         $image ),
+		array( 'name',     'twitter:card',     'summary_large_image' ),
+		array( 'name',     'twitter:title',    $title ),
+		array( 'name',     'twitter:description', $desc ),
+		array( 'name',     'twitter:image',    $image ),
+	);
+
+	foreach ( $tags as $tag ) {
+		list( $attr, $key, $value ) = $tag;
+		if ( '' === $value ) {
+			continue;
+		}
+		printf(
+			"<meta %s=\"%s\" content=\"%s\" />\n",
+			esc_attr( $attr ),
+			esc_attr( $key ),
+			esc_attr( $value )
+		);
+	}
+}
+add_action( 'wp_head', 'angbantayog_social_meta', 5 );

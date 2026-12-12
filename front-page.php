@@ -131,6 +131,15 @@ if ( ! $nakaligtaan->have_posts() ) {
 
 <main class="home">
 
+	<?php
+	/*
+	 * The homepage had no <h1> at all -- every section is an <h2>, so search
+	 * engines and screen readers had nothing naming the page. The masthead
+	 * shows this text already, so it is hidden visually rather than repeated.
+	 */
+	?>
+	<h1 class="screen-reader-text"><?php bloginfo( 'name' ); ?> &mdash; <?php bloginfo( 'description' ); ?></h1>
+
 	<!-- DAGLIAN (Breaking News Ticker) -->
 	<section class="daglian" aria-label="<?php esc_attr_e( 'Pinakabagong balita', 'ang-bantayog' ); ?>">
 		<div class="container daglian__inner">
@@ -226,7 +235,8 @@ if ( ! $nakaligtaan->have_posts() ) {
 					<li class="rank">
 						<span class="rank__num" aria-hidden="true"><?php echo esc_html( $i ); ?></span>
 						<a class="rank__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
-							<?php angbantayog_post_thumb( get_the_ID(), 'angbantayog-wide', $i, '' ); ?>
+							<?php /* shown at 62px -- 'thumbnail' is a core size, always generated, so this needs no regeneration */ ?>
+							<?php angbantayog_post_thumb( get_the_ID(), 'thumbnail', $i, '' ); ?>
 						</a>
 						<div class="rank__body">
 							<p class="eyebrow"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></p>
@@ -445,7 +455,7 @@ if ( ! $nakaligtaan->have_posts() ) {
 					<div class="tabs__panel is-active" id="tab-bago" role="tabpanel" aria-labelledby="btn-bago">
 						<?php if ( $bago->have_posts() ) : $i = 1; while ( $bago->have_posts() ) : $bago->the_post(); ?>
 							<article class="side-item">
-								<a class="side-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php angbantayog_post_thumb( get_the_ID(), 'angbantayog-wide', $i, '' ); ?></a>
+								<a class="side-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php angbantayog_post_thumb( get_the_ID(), 'thumbnail', $i, '' ); ?></a>
 								<div>
 									<p class="eyebrow"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></p>
 									<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
@@ -458,7 +468,7 @@ if ( ! $nakaligtaan->have_posts() ) {
 					<div class="tabs__panel" id="tab-laganap" role="tabpanel" aria-labelledby="btn-laganap" hidden>
 						<?php if ( $laganap->have_posts() ) : $i = 2; while ( $laganap->have_posts() ) : $laganap->the_post(); ?>
 							<article class="side-item">
-								<a class="side-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php angbantayog_post_thumb( get_the_ID(), 'angbantayog-wide', $i, '' ); ?></a>
+								<a class="side-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php angbantayog_post_thumb( get_the_ID(), 'thumbnail', $i, '' ); ?></a>
 								<div>
 									<p class="eyebrow"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></p>
 									<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
