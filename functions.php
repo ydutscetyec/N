@@ -556,17 +556,60 @@ function angbantayog_archive_title( $title ) {
 add_filter( 'get_the_archive_title', 'angbantayog_archive_title' );
 
 /* -------------------------------------------------------------------------
-   Section body class on single posts
+   Section identity
    ------------------------------------------------------------------------- */
+
+/**
+ * The top-level section the current view belongs to.
+ *
+ * Sub-sections resolve to their parent, so Editoryal and Kolum both answer
+ * 'opinyon'. Without this they were strangers to the theme: the banner CSS
+ * only knows the five top-level slugs, and header.php only hid the masthead
+ * for those five, so a child category got the full masthead AND an empty
+ * teal banner instead of looking like every other section page.
+ *
+ * Returns '' on the homepage, on pages, and anywhere with no category.
+ */
+function angbantayog_section_slug() {
+	$term = null;
+
+	if ( is_category() ) {
+		$term = get_queried_object();
+	} elseif ( is_singular( 'post' ) ) {
+		$cats = get_the_category();
+		if ( ! empty( $cats ) ) {
+			$term = $cats[0];
+		}
+	}
+
+	if ( ! $term || empty( $term->term_id ) ) {
+		return '';
+	}
+
+	// get_ancestors() lists the nearest parent first, so the last entry is
+	// the top-level section.
+	$ancestors = get_ancestors( $term->term_id, 'category' );
+	if ( ! empty( $ancestors ) ) {
+		$top = get_term( end( $ancestors ), 'category' );
+		if ( $top && ! is_wp_error( $top ) ) {
+			return $top->slug;
+		}
+	}
+
+	return $term->slug;
+}
+
+/**
+ * Add section-<slug> to the body, on category archives as well as singles.
+ *
+ * style.css already styles the banner off body.section-<slug>; this is what
+ * makes Editoryal and Kolum pick up the Opinyon banner.
+ */
 function angbantayog_section_body_class( $classes ) {
-	if ( ! is_singular( 'post' ) ) {
-		return $classes;
+	$slug = angbantayog_section_slug();
+	if ( $slug ) {
+		$classes[] = 'section-' . sanitize_html_class( $slug );
 	}
-	$cats = get_the_category();
-	if ( empty( $cats ) ) {
-		return $classes;
-	}
-	$classes[] = 'section-' . sanitize_html_class( $cats[0]->slug );
 	return $classes;
 }
 add_filter( 'body_class', 'angbantayog_section_body_class' );

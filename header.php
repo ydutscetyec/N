@@ -19,7 +19,12 @@
   $hide_header_slugs = array('balita', 'opinyon', 'lathalain', 'isports', 'multimedia');
 
   // 2. Check if we are NOT on those pages. If we are not, show the banner.
-  if ( ! is_category( $hide_header_slugs ) && ! is_page( $hide_header_slugs ) && ! is_single() ) : 
+  //    Matched through angbantayog_section_slug() rather than is_category(),
+  //    so sub-sections count as their parent: Editoryal and Kolum resolve to
+  //    'opinyon' and hide the masthead like every other section page. The
+  //    old is_category() test only matched the five slugs literally, so a
+  //    child category got the masthead and the section banner at once.
+  if ( ! in_array( angbantayog_section_slug(), $hide_header_slugs, true ) && ! is_page( $hide_header_slugs ) && ! is_single() ) : 
   ?>
     <div class="topbar">
       <div class="container topbar__inner">
