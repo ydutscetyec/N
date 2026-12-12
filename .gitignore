@@ -1,0 +1,16 @@
+﻿node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+
+# media kept out of git
+*.gif
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.mp4
+*.webm
+*.mp3
+*.wav
