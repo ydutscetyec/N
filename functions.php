@@ -32,12 +32,24 @@ function angbantayog_setup() {
 add_action( 'after_setup_theme', 'angbantayog_setup' );
 
 /**
- * Webfonts — Source Serif 4 (headlines) + Inter (body).
+ * Webfonts — Bitter (masthead), Archivo (nav), Source Serif 4 (headlines),
+ * Inter (body). Bitter and Archivo are pulled in at the single weight each
+ * is actually used at, so the header costs one small extra request.
  */
 function angbantayog_fonts() {
 	wp_enqueue_style(
 		'angbantayog-fonts',
 		'https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..700;1,400&family=Source+Serif+4:opsz,wght@8..60,400..900&display=swap',
+		array(),
+		null
+	);
+
+	// Masthead and nav faces, requested separately so a problem with this
+	// one cannot take the body and headline fonts down with it. If it fails
+	// to load, --masthead and --nav fall back to Source Serif 4 and Inter.
+	wp_enqueue_style(
+		'angbantayog-fonts-header',
+		'https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Bitter:wght@900&display=swap',
 		array(),
 		null
 	);

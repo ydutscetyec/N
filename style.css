@@ -44,6 +44,8 @@ Tags: news, blog, education, custom-menu, featured-images, translation-ready, da
   --warn: #ffc000;
   --alert: #a72c2c;
   --display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --masthead: "Bitter", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --nav: "Archivo", "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   --body: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --radius: 0px;
   --gap: 18px;
@@ -110,7 +112,7 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: 900; line-height: 1.1
 .brand__seal { display: none; }
 .brand__text { display: block; }
 .brand__kicker { display: block; font-size: .6rem; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #f6f4f2; }
-.brand__word { display: block; font-family: var(--display); font-size: clamp(2.1rem, 6vw, 3.5rem); line-height: .95; letter-spacing: -.02em; color: #f6f4f2; }
+.brand__word { display: block; font-family: var(--masthead); font-weight: 900; font-size: clamp(2rem, 5.6vw, 3.4rem); line-height: .95; letter-spacing: -.03em; color: #f6f4f2; }
 [data-theme="dark"] .brand__word { color: var(--aqua-lit); }
 .brand__tagline { display: block; margin-top: 4px; font-size: .8rem; color: #fff; }
 .brand:hover { color: inherit; }
@@ -118,7 +120,7 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: 900; line-height: 1.1
 .navbar { position: sticky; top: 0; z-index: 90; background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); }
 .nav__inner { display: flex; align-items: center; gap: 14px; min-height: 58px; justify-content: center; }
 .nav__menu { list-style: none; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; }
-.nav__menu a { display: block; padding: 18px 12px; font-size: .95rem; font-weight: 700; letter-spacing: -.01em; color: var(--ink); border-bottom: 3px solid transparent; }
+.nav__menu a { display: block; padding: 18px 11px; font-family: var(--nav); font-size: .76rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--ink); border-bottom: 3px solid transparent; }
 .nav__menu a:hover, .nav__menu .current-menu-item > a, .nav__menu .active > a, .nav__menu li.active a { color: var(--accent); border-bottom-color: var(--accent); }
 .nav__toggle, .nav__search-toggle { background: none; border: 0; color: var(--ink); cursor: pointer; padding: 8px; display: inline-flex; align-items: center; }
 .nav__search-toggle { margin-left: auto; }
@@ -952,3 +954,14 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   .nav__menu .sub-menu::before { content: none; }
   .nav__menu .sub-menu a { padding: 10px 6px; }
 }
+
+/* --- Nav dropdown picks up the Archivo caps treatment too ------------------ */
+.nav__menu .sub-menu a {
+  font-family: var(--nav);
+  font-size: .72rem;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+
+/* Trailing letter-spacing pushes the last item's underline a touch wide. */
+.nav__menu a { text-indent: .15em; }
