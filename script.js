@@ -52,84 +52,8 @@
       while (clone.firstElementChild) track.appendChild(clone.firstElementChild);
     }
 
-    /* ---------- Sliders --------------------------------------------------- */
-    /* A track advances on its own when it carries data-autoplay="<ms>".
-       Only the lead slider does at the moment; add the attribute to any
-       other track to opt it in. */
-    var autoTimers = {};
-    var reduceMotion = window.matchMedia
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    function sliderGo(name, step) {
-      var wrap = document.querySelector('[data-slider-track="' + name + '"]');
-      if (!wrap) return;
-      var slides = Array.prototype.slice.call(wrap.querySelectorAll('.slide'));
-      if (slides.length < 2) return;
-      var current = slides.findIndex(function (s) { return s.classList.contains('is-active'); });
-      if (current < 0) current = 0;
-      var next = (current + step + slides.length) % slides.length;
-      slides[current].classList.remove('is-active');
-      slides[next].classList.add('is-active');
-    }
-
-    function stopAuto(name) {
-      if (autoTimers[name]) {
-        clearInterval(autoTimers[name]);
-        autoTimers[name] = null;
-      }
-    }
-
-    function startAuto(track) {
-      var name  = track.getAttribute('data-slider-track');
-      var delay = parseInt(track.getAttribute('data-autoplay'), 10);
-      // Honour the reader's motion preference, and never set a runaway timer.
-      if (reduceMotion || !delay || delay < 1000) return;
-      if (track.querySelectorAll('.slide').length < 2) return;
-      stopAuto(name);
-      autoTimers[name] = setInterval(function () { sliderGo(name, 1); }, delay);
-    }
-
-    document.querySelectorAll('.slider-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var name = btn.getAttribute('data-slider');
-        sliderGo(name, btn.getAttribute('data-dir') === 'prev' ? -1 : 1);
-        // Give the reader the full interval again after a manual move,
-        // rather than yanking the slide away a moment later.
-        var track = document.querySelector('[data-slider-track="' + name + '"]');
-        if (track && track.hasAttribute('data-autoplay')) { startAuto(track); }
-      });
-    });
-
-    document.querySelectorAll('[data-slider-track][data-autoplay]').forEach(function (track) {
-      var name = track.getAttribute('data-slider-track');
-
-      track.addEventListener('pointerenter', function () { stopAuto(name); });
-      track.addEventListener('pointerleave', function () { startAuto(track); });
-      track.addEventListener('focusin', function () { stopAuto(name); });
-      track.addEventListener('focusout', function () { startAuto(track); });
-
-      // Don't cycle a slider nobody can see.
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) { startAuto(track); } else { stopAuto(name); }
-          });
-        }, { threshold: 0 }).observe(track);
-      } else {
-        startAuto(track);
-      }
-    });
-
-    // Or while the tab is in the background.
-    document.addEventListener('visibilitychange', function () {
-      document.querySelectorAll('[data-slider-track][data-autoplay]').forEach(function (track) {
-        if (document.hidden) {
-          stopAuto(track.getAttribute('data-slider-track'));
-        } else {
-          startAuto(track);
-        }
-      });
-    });
+    /* Sliders now live in one shared implementation near the end of this
+       file, so the lead, isports and column sliders all behave the same. */
 
     /* ---------- Sidebar tabs --------------------------------------------- */
     var tabs = document.querySelector('#sideTabs');
@@ -510,81 +434,145 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 })();
 
+
 /* -------------------------------------------------------------------------
-   Opinyon / Lathalain column sliders
+   Sliders
    -------------------------------------------------------------------------
-   One story visible per column, advancing on its own. The track is moved
-   with a transform rather than slides being shown and hidden, so it reads
-   as a slide. Pauses on hover and focus, while scrolled out of view, and
-   while the tab is in the background; a dot click restarts the interval
-   rather than letting the next slide arrive a moment later. ------------- */
+   One implementation for all three: Pangunahing Istorya, Isports, and the
+   Opinyon / Lathalain columns. They used to differ -- the first two swapped
+   .is-active and cross-faded, the columns moved a flex track -- so the same
+   gesture looked like a cut in one place and a slide in another.
+
+   The lead and isports markup has slides as direct children of .slider, so
+   the track is wrapped in here rather than in the template. The CSS keeps
+   the old show-and-hide as the pre-script state and only switches to the
+   track once .is-track is set, so nothing stacks up if the script fails.
+   ------------------------------------------------------------------------- */
 (function () {
   'use strict';
 
-  document.addEventListener('DOMContentLoaded', function () {
-    var sliders = document.querySelectorAll('[data-kolum-slider]');
-    if (!sliders.length) { return; }
+  var reduceMotion = window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    var reduceMotion = window.matchMedia
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function build(root, slides, track, dots, buttons) {
+    var delay = parseInt(root.getAttribute('data-autoplay'), 10) || 0;
+    var index = Math.max(0, Array.prototype.findIndex.call(slides, function (s) {
+      return s.classList.contains('is-active');
+    }));
+    var timer = null;
 
-    Array.prototype.forEach.call(sliders, function (slider) {
-      var track = slider.querySelector('.kolum-slider__track');
-      if (!track) { return; }
+    // Tracked explicitly rather than inferred. A dot or arrow click calls
+    // start(), and the pointer is by definition already over the slider at
+    // that moment -- pointerenter fired long ago and will not fire again --
+    // so without these the slider resumed advancing while the reader was
+    // still hovering it, right after they had chosen a slide.
+    var pointerIn = false;
+    var focusIn   = false;
 
-      var slides = track.children;
-      var dots   = slider.querySelectorAll('.kolum-slider__dot');
-      var delay  = parseInt(slider.getAttribute('data-autoplay'), 10) || 3000;
-      var index  = 0;
-      var timer  = null;
+    function show(next) {
+      index = (next + slides.length) % slides.length;
+      track.style.transform = 'translateX(-' + (index * 100) + '%)';
 
-      if (slides.length < 2) { return; }
-
-      function show(next) {
-        index = (next + slides.length) % slides.length;
-        track.style.transform = 'translateX(-' + (index * 100) + '%)';
-        for (var i = 0; i < dots.length; i++) {
-          dots[i].classList.toggle('is-active', i === index);
-        }
+      for (var i = 0; i < slides.length; i++) {
+        // Kept in sync for anything else keying off it, and so the
+        // no-script state stays truthful.
+        slides[i].classList.toggle('is-active', i === index);
       }
-
-      function stop() {
-        if (timer) { clearInterval(timer); timer = null; }
+      for (var d = 0; d < dots.length; d++) {
+        dots[d].classList.toggle('is-active', d === index);
       }
+    }
 
-      function start() {
-        if (reduceMotion) { return; }
-        stop();
-        timer = setInterval(function () { show(index + 1); }, delay);
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    function start() {
+      if (reduceMotion || delay < 1000 || slides.length < 2) { return; }
+      if (pointerIn || focusIn || document.hidden) { return; }
+      stop();
+      timer = setInterval(function () { show(index + 1); }, delay);
+    }
+
+    Array.prototype.forEach.call(dots, function (dot, position) {
+      dot.addEventListener('click', function () { show(position); start(); });
+    });
+
+    Array.prototype.forEach.call(buttons, function (button) {
+      button.addEventListener('click', function () {
+        show(index + (button.getAttribute('data-dir') === 'prev' ? -1 : 1));
+        start(); // a manual move earns a full interval, not the tail of one
+      });
+    });
+
+    root.addEventListener('pointerenter', function () { pointerIn = true;  stop();  });
+    root.addEventListener('pointerleave', function () { pointerIn = false; start(); });
+    // Only keyboard focus pauses. A mouse click on a dot or arrow also
+    // fires focusin and leaves that button focused, so treating any focus
+    // as a pause left the slider frozen for good once the pointer moved
+    // away. :focus-visible is false for a plain mouse click and true when
+    // the reader tabbed in, which is exactly the distinction wanted.
+    root.addEventListener('focusin', function () {
+      try {
+        focusIn = !! root.querySelector(':focus-visible');
+      } catch (e) {
+        focusIn = false;
       }
+      if (focusIn) { stop(); }
+    });
+    root.addEventListener('focusout', function () { focusIn = false; start(); });
 
-      Array.prototype.forEach.call(dots, function (dot, position) {
-        dot.addEventListener('click', function () {
-          show(position);
-          start();
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { stop(); } else { start(); }
+    });
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) { start(); } else { stop(); }
         });
-      });
+      }, { threshold: 0 }).observe(root);
+    } else {
+      start();
+    }
 
-      slider.addEventListener('pointerenter', stop);
-      slider.addEventListener('pointerleave', start);
-      slider.addEventListener('focusin', stop);
-      slider.addEventListener('focusout', start);
+    show(index);
+  }
 
-      document.addEventListener('visibilitychange', function () {
-        if (document.hidden) { stop(); } else { start(); }
-      });
+  document.addEventListener('DOMContentLoaded', function () {
 
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) { start(); } else { stop(); }
-          });
-        }, { threshold: 0 }).observe(slider);
-      } else {
-        start();
-      }
+    // Lead and Isports: slides sit directly in .slider, so wrap them.
+    document.querySelectorAll('[data-slider-track]').forEach(function (root) {
+      var slides = root.querySelectorAll(':scope > .slide');
+      if (slides.length < 1) { return; }
 
-      show(0);
+      var track = document.createElement('div');
+      track.className = 'slider__track';
+      while (root.firstChild) { track.appendChild(root.firstChild); }
+      root.appendChild(track);
+      root.classList.add('is-track');
+
+      var name = root.getAttribute('data-slider-track');
+      build(
+        root,
+        track.querySelectorAll('.slide'),
+        track,
+        [],
+        document.querySelectorAll('.slider-btn[data-slider="' + name + '"]')
+      );
+    });
+
+    // Columns: the track and dots are already in the markup.
+    document.querySelectorAll('[data-kolum-slider]').forEach(function (root) {
+      var track = root.querySelector('.kolum-slider__track');
+      if (!track) { return; }
+      build(
+        root,
+        track.children,
+        track,
+        root.querySelectorAll('.kolum-slider__dot'),
+        []
+      );
     });
   });
 })();

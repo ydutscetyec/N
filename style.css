@@ -166,9 +166,31 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: 900; line-height: 1.1
 .slider-nav { display: flex; gap: 6px; padding-bottom: 6px; }
 .slider-btn { width: 28px; height: 28px; line-height: 1; border: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--ink); font-size: 1rem; cursor: pointer; }
 .slider-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* Pre-script state: one slide visible, no stack. If the script never runs,
+   the page still shows a single story rather than all of them. */
 .slider { position: relative; }
 .slider .slide { display: none; }
 .slider .slide.is-active { display: block; animation: fade-in .35s ease; }
+
+/* Upgraded state. The script wraps the slides in a track and sets
+   .is-track, after which the slider moves sideways like the Opinyon and
+   Lathalain columns instead of cross-fading. */
+.slider.is-track { overflow: hidden; }
+.slider.is-track .slider__track {
+  display: flex;
+  transition: transform .6s cubic-bezier(.4, 0, .2, 1);
+}
+.slider.is-track .slide,
+.slider.is-track .slide.is-active {
+  display: block;
+  flex: 0 0 100%;
+  min-width: 0;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slider.is-track .slider__track { transition: none; }
+}
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* ==========================================================================
