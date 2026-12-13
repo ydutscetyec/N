@@ -1090,9 +1090,26 @@ add_action( 'wp_head', 'angbantayog_social_meta', 5 );
    the whole thing return false and the template falls back to the GIF.
    ------------------------------------------------------------------------- */
 
-if ( ! defined( 'ANGBANTAYOG_WEATHER_LAT' ) )   { define( 'ANGBANTAYOG_WEATHER_LAT', '6.4333' ); }
-if ( ! defined( 'ANGBANTAYOG_WEATHER_LON' ) )   { define( 'ANGBANTAYOG_WEATHER_LON', '124.7833' ); }
-if ( ! defined( 'ANGBANTAYOG_WEATHER_PLACE' ) ) { define( 'ANGBANTAYOG_WEATHER_PLACE', 'Banga, South Cotabato' ); }
+if ( ! defined( 'ANGBANTAYOG_WEATHER_LAT' ) )   { define( 'ANGBANTAYOG_WEATHER_LAT', '6.6925' ); }
+if ( ! defined( 'ANGBANTAYOG_WEATHER_LON' ) )   { define( 'ANGBANTAYOG_WEATHER_LON', '124.6764' ); }
+if ( ! defined( 'ANGBANTAYOG_WEATHER_PLACE' ) ) { define( 'ANGBANTAYOG_WEATHER_PLACE', 'Tacurong City, Sultan Kudarat' ); }
+
+/**
+ * Cache key for the weather, keyed on the location it was fetched for.
+ *
+ * The cached payload carries the place name, so a bare key would keep
+ * serving the old city for the rest of the cache window after these
+ * constants change -- the same trap the nav panel cache fell into. Folding
+ * the coordinates into the key makes a location change take effect on the
+ * next page load.
+ */
+function angbantayog_weather_cache_key() {
+	return 'angbantayog_weather_' . substr(
+		md5( ANGBANTAYOG_WEATHER_LAT . '|' . ANGBANTAYOG_WEATHER_LON . '|' . ANGBANTAYOG_WEATHER_PLACE ),
+		0,
+		8
+	);
+}
 
 /**
  * WMO weather code to a plain-language label and an icon group.
@@ -1234,7 +1251,7 @@ function angbantayog_weather() {
 	// get_transient() returns false for "no such transient", so storing false
 	// is indistinguishable from a miss and every page view would re-fetch --
 	// with a 4 second timeout attached, on a site whose API is down.
-	$cached = get_transient( 'angbantayog_weather' );
+	$cached = get_transient( angbantayog_weather_cache_key() );
 	if ( 'unavailable' === $cached ) {
 		return false;
 	}
@@ -1259,7 +1276,7 @@ function angbantayog_weather() {
 	$response = wp_remote_get( $url, array( 'timeout' => 4 ) );
 
 	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-		set_transient( 'angbantayog_weather', 'unavailable', 5 * MINUTE_IN_SECONDS );
+		set_transient( angbantayog_weather_cache_key(), 'unavailable', 5 * MINUTE_IN_SECONDS );
 		return false;
 	}
 
@@ -1268,7 +1285,7 @@ function angbantayog_weather() {
 	// Everything below is checked rather than assumed; a shape change at the
 	// far end should show the old banner, not a fatal error.
 	if ( ! is_array( $body ) || empty( $body['current'] ) || empty( $body['daily']['time'] ) ) {
-		set_transient( 'angbantayog_weather', 'unavailable', 5 * MINUTE_IN_SECONDS );
+		set_transient( angbantayog_weather_cache_key(), 'unavailable', 5 * MINUTE_IN_SECONDS );
 		return false;
 	}
 
@@ -1276,7 +1293,7 @@ function angbantayog_weather() {
 	$daily   = $body['daily'];
 
 	if ( ! isset( $current['temperature_2m'] ) ) {
-		set_transient( 'angbantayog_weather', 'unavailable', 5 * MINUTE_IN_SECONDS );
+		set_transient( angbantayog_weather_cache_key(), 'unavailable', 5 * MINUTE_IN_SECONDS );
 		return false;
 	}
 
@@ -1316,7 +1333,7 @@ function angbantayog_weather() {
 
 	// Open-Meteo refreshes about every 15 minutes, so caching longer than
 	// that just serves stale readings for no saving.
-	set_transient( 'angbantayog_weather', $data, 15 * MINUTE_IN_SECONDS );
+	set_transient( angbantayog_weather_cache_key(), $data, 15 * MINUTE_IN_SECONDS );
 
 	return $data;
 }
