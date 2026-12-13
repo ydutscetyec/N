@@ -1171,22 +1171,34 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 }
 .nav-panel .sub-menu::before { content: none; }
 
-.nav__menu .nav-panel .nav-group {
+/* Sub-sections sit in a column on the left and swap the stories beside
+   them on hover, one at a time. Showing every sub-section's row at once
+   made the panel as tall as the window; this keeps it to a single row
+   however many sub-sections a section has. */
+.nav-panel--split {
   display: grid;
-  grid-template-columns: minmax(130px, 168px) minmax(0, 1fr);
-  gap: 0 36px;
+  grid-template-columns: minmax(130px, 172px) minmax(0, 1fr);
+  gap: 0 34px;
   align-items: start;
-  padding: 18px 0;
-  border-top: 1px solid var(--line);
 }
-.nav__menu .nav-panel .nav-group:first-child { padding-top: 0; border-top: 0; }
-.nav__menu .nav-panel .nav-group:last-child { padding-bottom: 0; }
 
-/* Two stacked rows of full-height 16:9 images would run past the bottom of
-   a laptop screen, so inside a grouped panel the images are capped. Still
-   far larger than the 58px thumbnails these started as. */
-.nav-panel .nav-group .nav-post__media { max-height: 132px; }
-.nav-panel .nav-group .nav-post__title { font-size: .92rem; margin-top: 8px; }
+.nav-panel--split .sub-menu {
+  align-self: stretch;
+  padding-right: 30px;
+  border-right: 1px solid var(--line);
+}
+
+.nav__menu .nav-panel .nav-group { display: block; }
+
+/* The hovered sub-section reads as selected even though the pointer has
+   moved off it and over the stories. */
+.nav-panel .nav-group.is-active > a {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.nav-pane { display: none; }
+.nav-pane.is-active { display: block; }
 
 .nav-group__empty {
   margin: 0;
@@ -1256,7 +1268,7 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 
 @media (max-width: 1080px) {
   .nav-panel__posts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .nav-panel .nav-group { grid-template-columns: minmax(112px, 140px) minmax(0, 1fr); gap: 0 22px; }
+  .nav-panel--split { grid-template-columns: minmax(112px, 144px) minmax(0, 1fr); gap: 0 22px; }
 }
 
 @media (max-width: 860px) {
@@ -1277,7 +1289,12 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   }
   .nav-panel::before { content: none; }
   .nav-panel { max-height: none; overflow: visible; }
-  .nav-panel .nav-group { display: block; padding: 0; border-top: 0; }
+  .nav-panel--split { display: block; }
+  .nav-panel--split .sub-menu { padding-right: 0; border-right: 0; }
+  /* No hovering on a phone, so the panes are not a switcher there -- the
+     links alone are the navigation and the stories are hidden with
+     .nav-panel__posts above. */
+  .nav-pane, .nav-pane.is-active { display: none; }
   .nav-panel .nav-group__empty { display: none; }
   /* The thumbnails are a desktop affordance; the burger menu is for getting
      somewhere, not browsing. */

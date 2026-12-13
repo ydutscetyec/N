@@ -318,6 +318,31 @@ document.addEventListener("DOMContentLoaded", function () {
       li.addEventListener('focusin', load);
     });
 
+    /* Sub-section switching: hovering Editoryal or Kolum swaps the stories
+       beside it, so only one set shows at a time. Pointer and focus both
+       drive it, so it works for keyboard users too. The server marks the
+       initial pane -- the sub-section being read, or the first. */
+    document.querySelectorAll('.nav-panel--split').forEach(function (panel) {
+      var groups = panel.querySelectorAll('.nav-group[data-pane]');
+      var panes  = panel.querySelectorAll('.nav-pane[data-pane]');
+      if (groups.length < 2) { return; }
+
+      function show(key) {
+        for (var i = 0; i < groups.length; i++) {
+          groups[i].classList.toggle('is-active', groups[i].getAttribute('data-pane') === key);
+        }
+        for (var j = 0; j < panes.length; j++) {
+          panes[j].classList.toggle('is-active', panes[j].getAttribute('data-pane') === key);
+        }
+      }
+
+      Array.prototype.forEach.call(groups, function (group) {
+        var key = group.getAttribute('data-pane');
+        group.addEventListener('pointerenter', function () { show(key); });
+        group.addEventListener('focusin', function () { show(key); });
+      });
+    });
+
     window.addEventListener('load', function () {
       var idle = function () { fill(document); };
       if ('requestIdleCallback' in window) {

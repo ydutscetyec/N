@@ -468,6 +468,7 @@ function angbantayog_fallback_menu() {
 			// would largely repeat the children's.
 			foreach ( $children as $child_slug => $child_label ) {
 				$groups[] = array(
+					'key'     => $child_slug,
 					'label'   => $child_label,
 					'url'     => angbantayog_section_url( $child_slug ),
 					'current' => angbantayog_is_section_current( $child_slug ),
@@ -499,13 +500,35 @@ function angbantayog_fallback_menu() {
 			printf( '<div class="nav-panel%s">', $groups ? ' nav-panel--split' : '' );
 
 			if ( $groups ) {
+				// Which sub-section is shown first: the one being read if the
+				// reader is inside it, otherwise the first.
+				$initial = 0;
+				foreach ( $groups as $index => $group ) {
+					if ( $group['current'] ) {
+						$initial = $index;
+						break;
+					}
+				}
+
 				echo '<ul class="sub-menu">';
-				foreach ( $groups as $group ) {
-					printf( '<li class="nav-group%s">', $group['current'] ? ' active' : '' );
+				foreach ( $groups as $index => $group ) {
 					printf(
-						'<a href="%s">%s</a>',
+						'<li class="nav-group%s%s" data-pane="%s"><a href="%s">%s</a></li>',
+						$group['current'] ? ' active' : '',
+						$index === $initial ? ' is-active' : '',
+						esc_attr( $group['key'] ),
 						esc_url( $group['url'] ),
 						esc_html( $group['label'] )
+					);
+				}
+				echo '</ul>';
+
+				echo '<div class="nav-panel__panes">';
+				foreach ( $groups as $index => $group ) {
+					printf(
+						'<div class="nav-pane%s" data-pane="%s">',
+						$index === $initial ? ' is-active' : '',
+						esc_attr( $group['key'] )
 					);
 
 					if ( $group['posts'] ) {
@@ -521,9 +544,9 @@ function angbantayog_fallback_menu() {
 						);
 					}
 
-					echo '</li>';
+					echo '</div>';
 				}
-				echo '</ul>';
+				echo '</div>';
 			} elseif ( $panel_posts ) {
 				echo '<div class="nav-panel__posts">';
 				foreach ( $panel_posts as $entry ) {
