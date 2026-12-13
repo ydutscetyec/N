@@ -41,7 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
   z-index: 99999;
   background: var(--teal-deep, #661222);
   overflow: hidden;
-  transition: opacity .35s ease, visibility .35s ease;
+  transition: opacity .45s ease, visibility .45s ease;
 }
 .ab-load.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
 
@@ -88,7 +88,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   color: var(--aqua, #ffc000);
   margin-bottom: 10px;
   opacity: 0;
-  animation: fadeUp .35s ease .04s forwards;
+  animation: fadeUp .4s ease .06s forwards;
 }
 
 /* ========================================== */
@@ -150,7 +150,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   margin: 30px auto 0;
   background: linear-gradient(90deg, transparent, var(--aqua, #ffc000), transparent);
   opacity: 0;
-  animation: fadeUp .35s ease .10s forwards;
+  animation: fadeUp .4s ease .14s forwards;
 }
 
 /* Progress Bar */
@@ -162,7 +162,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   border-radius: 999px;
   overflow: hidden;
   opacity: 0;
-  animation: fadeUp .35s ease .16s forwards;
+  animation: fadeUp .4s ease .22s forwards;
 }
 
 .ab-load__bar i {
@@ -233,7 +233,11 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
 (function () {
   'use strict';
 
-  var LOAD_DURATION    = 500;  // How long the loader stays (ms)
+  // How long the loader holds before it starts fading (ms). This is the
+  // one number to change: 500 felt clipped, the original 1200 dragged.
+  // The light sweep is a 1.6s cycle whose glow peaks halfway, so 900 lands
+  // the brightest moment just before the fade begins.
+  var LOAD_DURATION    = 900;
   var ONCE_PER_SESSION = false; // Set to true if you only want it to show once per tab session
 
   var root   = document.getElementById('abLoad');
@@ -285,7 +289,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
     document.body && document.body.classList.remove('ab-load-lock');
     setTimeout(function () {
       root.parentNode && root.parentNode.removeChild(root);
-    }, 350); // must match the CSS opacity transition above
+    }, 450); // must match the CSS opacity transition above
   }
 
   skip.addEventListener('click', dismiss);
