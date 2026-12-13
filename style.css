@@ -313,7 +313,12 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: 900; line-height: 1.1
 .portal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 30px; align-items: start; margin-top: var(--gap-band); }
 .portal__main { min-width: 0; }
 .portal__side { min-width: 0; align-self: start; }
-.portal__rail { position: sticky; top: 76px; display: grid; gap: 22px; }
+/* Not sticky. At 1567px the rail is far taller than a 650px viewport, so
+   sticking it at top:76px parked roughly 993px of it permanently off
+   screen -- the lower blocks were unreachable until the whole portal
+   section scrolled past. Scrolling with the page keeps everything
+   reachable. */
+.portal__rail { display: grid; gap: 22px; align-self: start; }
 .portal__main .band--first { margin-top: 0; }
 .portal__main .lente-card { width: 100%; }
 .portal__main .lente-card__media img { aspect-ratio: 16 / 9; }
@@ -363,7 +368,8 @@ body[class*="category-"] .section-heading, body[class*="section-"] .section-head
   .lead-grid .hero-card__media img { aspect-ratio: 16 / 9; }
   .card-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .portal { grid-template-columns: minmax(0, 1fr); }
-  .portal__rail { position: static; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
+  /* position:static here only existed to undo the sticky above. */
+  .portal__rail { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
   :root { --banner-h: 210px; }
   .masthead__inner { padding-left: 48px; }
 }
