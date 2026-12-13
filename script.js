@@ -374,8 +374,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 'Hulyo', 'Agosto', 'Setyembre', 'Oktubre', 'Nobyembre', 'Disyembre'];
 
   document.addEventListener('DOMContentLoaded', function () {
-    var targets = document.querySelectorAll('[data-wx-clock]');
-    if (!targets.length) { return; }
+    if (!document.querySelector('[data-wx-clock]')) { return; }
 
     var formatter;
     try {
@@ -408,6 +407,10 @@ document.addEventListener("DOMContentLoaded", function () {
         + parts.year + ' · '
         + hour12 + ':' + parts.minute + ':' + parts.second + ' ' + suffix;
 
+      // Re-queried every tick on purpose: the weather banner swaps itself
+      // out when it refreshes, so a list captured once would point at
+      // detached nodes and the clock would silently freeze.
+      var targets = document.querySelectorAll('[data-wx-clock]');
       for (var i = 0; i < targets.length; i++) {
         targets[i].textContent = text;
       }
@@ -423,6 +426,77 @@ document.addEventListener("DOMContentLoaded", function () {
       } else {
         tick();
         timer = setInterval(tick, 1000);
+      }
+    });
+  });
+})();
+
+/* -------------------------------------------------------------------------
+   Weather banner self-refresh
+   -------------------------------------------------------------------------
+   Open-Meteo publishes its current reading on a 15 minute interval, so the
+   freshest figure that exists is always a quarter hour mark. Reloading the
+   page was the only way to pick up a new one; now the banner replaces
+   itself, so a tab left open keeps showing the latest reading.
+
+   The endpoint reads through the same transient as the page render, so a
+   poll costs a cache read rather than an outbound request. Polling pauses
+   while the tab is hidden and catches up when it comes back. ------------- */
+(function () {
+  'use strict';
+
+  var EVERY = 5 * 60 * 1000;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var banner = document.querySelector('[data-wx-banner]');
+    if (!banner || !window.fetch || !window.angBantayogWeatherUrl) { return; }
+
+    var timer = null;
+    var busy  = false;
+
+    function refresh() {
+      if (busy || document.hidden) { return; }
+      busy = true;
+
+      fetch(window.angBantayogWeatherUrl, { credentials: 'same-origin' })
+        .then(function (response) {
+          if (!response.ok) { throw new Error('bad status'); }
+          return response.json();
+        })
+        .then(function (payload) {
+          if (!payload || !payload.html) { return; }
+
+          var holder = document.createElement('div');
+          holder.innerHTML = payload.html;
+          var fresh = holder.querySelector('[data-wx-banner]');
+          var live  = document.querySelector('[data-wx-banner]');
+
+          if (fresh && live && live.parentNode) {
+            live.parentNode.replaceChild(fresh, live);
+          }
+        })
+        .catch(function () {
+          // Leave the last good banner on screen; try again next interval.
+        })
+        .then(function () { busy = false; });
+    }
+
+    function start() {
+      stop();
+      timer = setInterval(refresh, EVERY);
+    }
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
+    start();
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        stop();
+      } else {
+        refresh(); // catch up on whatever was missed while away
+        start();
       }
     });
   });

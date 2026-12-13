@@ -1439,3 +1439,36 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   .wx__days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wx__stats { gap: 4px 14px; }
 }
+
+/* Live marker on the weather banner. Replaces the "sukat noong HH:MM"
+   stamp: Open-Meteo publishes on a 15 minute interval, so that time is
+   always a quarter hour behind the clock and read as stale when it was
+   just the source's own cadence. The reading time is still in the title. */
+.wx__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 10px;
+  font-family: var(--nav);
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--aqua, #ffc000);
+  cursor: help;
+}
+.wx__live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--aqua, #ffc000);
+  animation: wx-pulse 2s ease-in-out infinite;
+}
+@keyframes wx-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: .35; transform: scale(.8); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wx__live::before { animation: none; }
+}

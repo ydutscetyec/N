@@ -87,6 +87,13 @@ add_filter( 'wp_resource_hints', 'angbantayog_font_preconnect', 10, 2 );
 function angbantayog_scripts() {
 	wp_enqueue_style( 'ang-bantayog-style', get_stylesheet_uri(), array(), angbantayog_asset_version( 'style.css' ) );
 	wp_enqueue_script( 'ang-bantayog-script', get_template_directory_uri() . '/script.js', array(), angbantayog_asset_version( 'script.js' ), true );
+
+	// The weather banner polls this to refresh itself in place.
+	wp_add_inline_script(
+		'ang-bantayog-script',
+		'window.angBantayogWeatherUrl = ' . wp_json_encode( esc_url_raw( rest_url( 'angbantayog/v1/weather' ) ) ) . ';',
+		'before'
+	);
 }
 add_action( 'wp_enqueue_scripts', 'angbantayog_scripts' );
 
@@ -1333,7 +1340,143 @@ function angbantayog_weather() {
 
 	// Open-Meteo refreshes about every 15 minutes, so caching longer than
 	// that just serves stale readings for no saving.
-	set_transient( angbantayog_weather_cache_key(), $data, 15 * MINUTE_IN_SECONDS );
+	// Open-Meteo's current block moves every 15 minutes. Caching for 5 means
+	// the banner picks a new reading up within minutes of it existing,
+	// instead of adding up to another 15 on top.
+	set_transient( angbantayog_weather_cache_key(), $data, 5 * MINUTE_IN_SECONDS );
 
 	return $data;
+}
+
+/**
+ * The whole weather banner, markup included.
+ *
+ * Shared by front-page.php and the REST route below, so the banner that
+ * replaces itself every few minutes is built by the same code as the one
+ * rendered with the page.
+ */
+function angbantayog_weather_banner_html() {
+	$weather = angbantayog_weather();
+
+	ob_start();
+
+	if ( ! $weather ) :
+		/*
+		 * Deliberately not the old weather.gif: that image has a day and a
+		 * temperature painted into it, so showing it here would serve readers
+		 * invented weather as though it were a reading.
+		 */
+		?>
+		<section class="weather-banner weather-banner--live" data-wx-banner aria-label="<?php esc_attr_e( 'Panahon ngayon', 'ang-bantayog' ); ?>">
+			<div class="wx wx--empty">
+				<div class="wx__now-col">
+					<p class="wx__place">
+						<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="wx__pin"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 14.6 9 2.6 2.6 0 0 1 12 11.6z" fill="currentColor"/></svg>
+						<?php echo esc_html( ANGBANTAYOG_WEATHER_PLACE ); ?>
+					</p>
+					<p class="wx__when"><span class="wx__now" data-wx-clock></span></p>
+					<p class="wx__label"><?php esc_html_e( 'Pansamantalang hindi makuha ang datos ng panahon.', 'ang-bantayog' ); ?></p>
+				</div>
+			</div>
+		</section>
+		<?php
+		return ob_get_clean();
+	endif;
+
+	$now = angbantayog_weather_code( $weather['code'] );
+	?>
+	<section class="weather-banner weather-banner--live" data-wx-banner aria-label="<?php esc_attr_e( 'Panahon ngayon', 'ang-bantayog' ); ?>">
+		<div class="wx">
+			<div class="wx__now-col">
+				<p class="wx__place">
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="wx__pin"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 14.6 9 2.6 2.6 0 0 1 12 11.6z" fill="currentColor"/></svg>
+					<?php echo esc_html( $weather['place'] ); ?>
+				</p>
+
+				<p class="wx__when">
+					<span class="wx__now" data-wx-clock><?php
+						echo esc_html( trim( sprintf( '%s, %s', $weather['day'], $weather['date'] ), ', ' ) );
+					?></span>
+				</p>
+
+				<div class="wx__reading">
+					<span class="wx__temp"><?php echo esc_html( $weather['temp'] ); ?>&deg;C</span>
+					<?php echo angbantayog_weather_icon( $now['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				</div>
+
+				<p class="wx__label">
+					<?php echo esc_html( $now['label'] ); ?>
+					<?php
+					/*
+					 * No visible "measured at" stamp. Open-Meteo publishes its
+					 * current block on a 15 minute interval, so that time is
+					 * always a quarter hour behind the clock and reads as stale
+					 * when it is simply how often the source updates. It stays
+					 * in the title for anyone who wants it.
+					 */
+					?>
+					<span class="wx__live" title="<?php
+						/* translators: %s: clock time of the latest reading from the weather service */
+						echo esc_attr( sprintf( __( 'Pinakabagong sukat ng serbisyo: %s', 'ang-bantayog' ), $weather['updated'] ) );
+					?>"><?php esc_html_e( 'Live', 'ang-bantayog' ); ?></span>
+				</p>
+
+				<ul class="wx__stats">
+					<?php if ( null !== $weather['humidity'] ) : ?>
+						<li><span><?php esc_html_e( 'Halumigmig', 'ang-bantayog' ); ?></span><strong><?php echo esc_html( $weather['humidity'] ); ?>%</strong></li>
+					<?php endif; ?>
+					<?php if ( null !== $weather['wind'] ) : ?>
+						<li><span><?php esc_html_e( 'Hangin', 'ang-bantayog' ); ?></span><strong><?php echo esc_html( $weather['wind'] ); ?> km/h</strong></li>
+					<?php endif; ?>
+					<?php if ( $weather['bearing'] ) : ?>
+						<li><span><?php esc_html_e( 'Direksyon', 'ang-bantayog' ); ?></span><strong><?php echo esc_html( $weather['bearing'] ); ?></strong></li>
+					<?php endif; ?>
+					<?php if ( null !== $weather['pressure'] ) : ?>
+						<li><span><?php esc_html_e( 'Presyon', 'ang-bantayog' ); ?></span><strong><?php echo esc_html( $weather['pressure'] ); ?> hPa</strong></li>
+					<?php endif; ?>
+				</ul>
+			</div>
+
+			<?php if ( $weather['days'] ) : ?>
+				<ol class="wx__days">
+					<?php foreach ( $weather['days'] as $day ) :
+						$day_icon = angbantayog_weather_code( $day['code'] );
+						?>
+						<li class="wx__daycard">
+							<span class="wx__dayname"><?php echo esc_html( $day['name'] ); ?></span>
+							<?php echo angbantayog_weather_icon( $day_icon['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+							<span class="wx__dayhigh"><?php echo esc_html( $day['high'] ); ?>&deg;</span>
+							<span class="wx__daylow"><?php echo esc_html( $day['low'] ); ?>&deg;</span>
+						</li>
+					<?php endforeach; ?>
+				</ol>
+			<?php endif; ?>
+		</div>
+	</section>
+	<?php
+
+	return ob_get_clean();
+}
+
+/**
+ * REST route the banner polls so it refreshes without a page reload.
+ *
+ * Reads through the same transient as the page render, so polling costs a
+ * cache read, not an outbound request.
+ */
+function angbantayog_register_weather_route() {
+	register_rest_route(
+		'angbantayog/v1',
+		'/weather',
+		array(
+			'methods'             => 'GET',
+			'callback'            => 'angbantayog_weather_route',
+			'permission_callback' => '__return_true',
+		)
+	);
+}
+add_action( 'rest_api_init', 'angbantayog_register_weather_route' );
+
+function angbantayog_weather_route() {
+	return new WP_REST_Response( array( 'html' => angbantayog_weather_banner_html() ), 200 );
 }
