@@ -1507,72 +1507,115 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 }
 
 /* -------------------------------------------------------------------------
-   30. DRIFT WALL (sidebar marquee, beside Multimedia)
+   30. DRIFT WALL (tilted marquee, beside Multimedia)
    ------------------------------------------------------------------------- */
 
-.drift-wall { padding-bottom: 0; overflow: hidden; }
+.drift-wall {
+  --drift-height: 580px;
+  --drift-tilt: 12deg;    /* rotateX -- lays the wall back */
+  --drift-turn: -14deg;   /* rotateY -- swings it away to the right */
+  padding-bottom: 0;
+  overflow: hidden;
+}
 
 .drift-wall__viewport {
-  --drift-height: 560px;
   position: relative;
   height: var(--drift-height);
-  overflow: hidden;
   margin: 12px -18px 0;   /* bleed past the rail-block padding */
-  padding: 0 18px;
-  /* Softens both ends so cards arrive and leave instead of being clipped. */
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
-          mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+  overflow: hidden;
+  perspective: 900px;
+  /* One radial mask vignettes all four edges at once, so cards fade out
+     into the page instead of meeting a hard clip. Works on any background,
+     which a gradient overlay would not -- the rail is light in one theme
+     and dark in the other. */
+  /* Wider than tall on purpose: the drift is vertical, so the top and
+     bottom edges are the ones that need to dissolve, while the side
+     columns should stay legible. The transparent stop has to fall inside
+     the box or the edges still meet a hard cut. */
+  -webkit-mask-image: radial-gradient(126% 84% at 50% 50%, #000 28%, rgba(0, 0, 0, .5) 64%, transparent 93%);
+          mask-image: radial-gradient(126% 84% at 50% 50%, #000 28%, rgba(0, 0, 0, .5) 64%, transparent 93%);
+}
+
+.drift-wall__stage {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+  transform: translateX(-50%) rotateX(var(--drift-tilt)) rotateY(var(--drift-turn));
+  transition: transform .5s ease;
+}
+
+.drift-wall__col {
+  position: absolute;
+  top: 0;
+  transform-style: preserve-3d;
 }
 
 .drift-wall__track {
-  display: block;
   will-change: transform;
-  animation: drift-up var(--drift-duration, 40s) linear infinite;
+  animation-name: drift-up;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }
 
 @keyframes drift-up {
-  from { transform: translateY(0); }
-  to   { transform: translateY(-50%); }
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(0, -50%, 0); }
 }
 
+/* Hovering stops the drift and eases most of the tilt out, so a headline
+   that caught the eye can actually be read and clicked. */
 .drift-wall:hover .drift-wall__track,
 .drift-wall:focus-within .drift-wall__track { animation-play-state: paused; }
+.drift-wall:hover .drift-wall__stage,
+.drift-wall:focus-within .drift-wall__stage { transform: translateX(-50%) rotateX(3deg) rotateY(-4deg); }
 
 /* Margin, not gap -- see the note in functions.php. */
 .drift-card {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  margin-bottom: 14px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .16);
 }
 
-.drift-card__media { display: block; border-radius: calc(var(--radius) - 2px); overflow: hidden; }
+.drift-card__media { display: block; }
 .drift-card__media img {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
-  transition: transform .4s ease;
 }
-.drift-card:hover .drift-card__media img { transform: scale(1.06); }
 
-.drift-card__body { min-width: 0; }
-.drift-card .tag-row { margin-bottom: 4px; }
+.drift-card__body { padding: 9px 11px 11px; }
+
+.drift-card__chip {
+  display: inline-block;
+  margin-bottom: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: .56rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
 
 .drift-card__title {
   margin: 0;
-  font-size: .86rem;
-  line-height: 1.3;
+  font-size: .8rem;
+  line-height: 1.28;
   font-weight: 700;
 }
 .drift-card__title a {
   color: var(--ink);
   text-decoration: none;
-  /* Keeps a long headline from making one card tower over the rest. */
+  /* Keeps one long headline from making its card tower over the rest. */
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -1581,13 +1624,19 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 .drift-card__title a:hover { color: var(--accent); }
 
 @media (max-width: 1080px) {
-  .drift-wall__viewport { --drift-height: 440px; }
+  /* The rail goes full width here, so the wall is wider than it is tall
+     and a steep tilt starts to look like a mistake rather than a choice. */
+  .drift-wall { --drift-height: 420px; --drift-tilt: 7deg; --drift-turn: -8deg; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* No drift: becomes a plain scrollable list, and the duplicate set would
-     just be the same articles over again. */
+  /* No drift and no tilt: it becomes a plain scrollable list of cards in
+     one column, and the duplicate set would just be the same articles
+     over again. */
+  .drift-wall__viewport { perspective: none; overflow-y: auto; -webkit-mask-image: none; mask-image: none; }
+  .drift-wall__stage { position: static; width: auto !important; height: auto; transform: none; }
+  .drift-wall__col { position: static; width: auto !important; transform: none; }
+  .drift-wall__col + .drift-wall__col { margin-top: 16px; }
   .drift-wall__track { animation: none; }
-  .drift-wall__viewport { overflow-y: auto; }
   .drift-card[data-clone] { display: none; }
 }

@@ -1546,26 +1546,36 @@ function angbantayog_kolum_slider( $query, $empty_text, $interval = 3000 ) {
 /* -------------------------------------------------------------------------
    DRIFT WALL
    -------------------------------------------------------------------------
-   A slow vertical marquee of article cards for the sidebar. The cards are
-   rendered twice so the animation can loop by translating exactly -50% and
-   land back where it started; the second set is hidden from assistive tech
-   and taken out of the tab order, since it is the same articles again.
+   A tilted 3D wall of article cards that drifts upward behind the rail,
+   in the manner of the FloodSafe dashboard the design was taken from.
 
-   The spacing is a margin on each card rather than a gap on the track. A
-   gap leaves one fewer space than there are cards, so -50% lands half a
-   gap short and the wall visibly jumps once per loop. A margin on every
-   card, last one included, makes each set exactly half the track.
+   The shape of it: a perspective container clips a stage that is far wider
+   than the rail and rotated on two axes, so the columns recede and the
+   cards at the edges are cut off mid-air. Each column carries its own
+   track, its own duration and a negative animation-delay, which is what
+   stops the three from marching in step and gives the scattered look.
+
+   Each track holds its cards twice so the animation can loop by
+   translating exactly -50% and land back where it started. Spacing is a
+   margin on every card rather than a gap on the track: a gap leaves one
+   fewer space than there are cards, so -50% lands half a gap short and the
+   wall jumps once per loop.
+
+   The second set is hidden from assistive tech and taken out of the tab
+   order, since it is the same articles again.
    ------------------------------------------------------------------------- */
+
+define( 'ANGBANTAYOG_DRIFT_COLS', 3 );
 
 function angbantayog_drift_card( $item, $clone = false ) {
 	$tab = $clone ? ' tabindex="-1"' : '';
 	?>
 	<article class="drift-card"<?php echo $clone ? ' data-clone="1" aria-hidden="true"' : ''; ?>>
 		<a class="drift-card__media" href="<?php echo esc_url( $item['url'] ); ?>" tabindex="-1" aria-hidden="true">
-			<?php echo $item['thumb']; // Already escaped where it was built. ?>
+			<?php echo $item['thumb']; // Built below; URL and alt already escaped. ?>
 		</a>
 		<div class="drift-card__body">
-			<p class="tag-row"><span class="tag tag--solid"><?php echo esc_html( $item['label'] ); ?></span></p>
+			<span class="drift-card__chip"><?php echo esc_html( $item['label'] ); ?></span>
 			<h4 class="drift-card__title"><a href="<?php echo esc_url( $item['url'] ); ?>"<?php echo $tab; ?>><?php echo esc_html( $item['title'] ); ?></a></h4>
 		</div>
 	</article>
@@ -1573,14 +1583,13 @@ function angbantayog_drift_card( $item, $clone = false ) {
 }
 
 /**
- * @param WP_Query $query            Posts to put on the wall.
- * @param int      $seconds_per_card Holds the drift speed steady: a wall of
- *                                   four cards and one of twelve should pass
- *                                   the eye at the same rate, so the duration
- *                                   follows the card count instead of being
- *                                   fixed.
+ * @param WP_Query $query    Posts to put on the wall.
+ * @param int      $per_card Seconds of drift per card. Holds the speed
+ *                           steady: a column of three cards and one of six
+ *                           should pass the eye at the same rate, so the
+ *                           duration follows the card count.
  */
-function angbantayog_drift_wall( $query, $seconds_per_card = 4 ) {
+function angbantayog_drift_wall( $query, $per_card = 9 ) {
 	if ( ! $query || ! $query->have_posts() ) {
 		return;
 	}
@@ -1595,11 +1604,10 @@ function angbantayog_drift_wall( $query, $seconds_per_card = 4 ) {
 		 * Eager, not lazy. These sit inside an overflow:hidden viewport, so
 		 * a lazy thumbnail below the fold of the wall never loads until it
 		 * is already on screen, and the card drifts in blank for a beat.
-		 * They are 150px square, so the cost of loading all of them is
-		 * smaller than the flicker.
+		 * "medium" caps at 300px, which is about right for a 190px column.
 		 */
 		if ( has_post_thumbnail( get_the_ID() ) ) {
-			$thumb = get_the_post_thumbnail( get_the_ID(), 'thumbnail', array(
+			$thumb = get_the_post_thumbnail( get_the_ID(), 'medium', array(
 				'alt'     => '',
 				'loading' => 'eager',
 			) );
@@ -1620,20 +1628,51 @@ function angbantayog_drift_wall( $query, $seconds_per_card = 4 ) {
 	}
 	wp_reset_postdata();
 
-	$duration = max( 18, count( $items ) * (int) $seconds_per_card );
+	// Deal the articles round-robin so neighbouring columns never show the
+	// same story side by side.
+	$cols    = ANGBANTAYOG_DRIFT_COLS;
+	$buckets = array_fill( 0, $cols, array() );
+	foreach ( $items as $n => $item ) {
+		$buckets[ $n % $cols ][] = $item;
+	}
+
+	$col_w   = 190;
+	$col_gap = 16;
+	$stage_w = ( $cols * $col_w ) + ( ( $cols - 1 ) * $col_gap );
+
+	// Depth per column, so the wall has thickness rather than reading as a
+	// flat sheet that happens to be rotated.
+	$depth = array( 26, 0, 18 );
 	?>
 	<div class="rail-block drift-wall">
 		<h3 class="rail-block__title"><?php esc_html_e( 'Daloy ng Balita', 'ang-bantayog' ); ?></h3>
 		<div class="drift-wall__viewport">
-			<div class="drift-wall__track" style="--drift-duration: <?php echo (int) $duration; ?>s">
+			<div class="drift-wall__stage" style="width: <?php echo (int) $stage_w; ?>px">
 				<?php
-				foreach ( $items as $item ) {
-					angbantayog_drift_card( $item, false );
-				}
-				foreach ( $items as $item ) {
-					angbantayog_drift_card( $item, true );
-				}
-				?>
+				foreach ( $buckets as $c => $bucket ) :
+					if ( empty( $bucket ) ) {
+						continue;
+					}
+					// Prime numbers of seconds apart, so the columns take a
+					// very long time to line back up with each other.
+					$duration = max( 30, ( count( $bucket ) * (int) $per_card ) + ( $c * 7 ) );
+					$delay    = -1 * round( $duration * $c / max( 1, $cols ), 1 );
+					$left     = $c * ( $col_w + $col_gap );
+					$z        = isset( $depth[ $c ] ) ? $depth[ $c ] : 0;
+					?>
+					<div class="drift-wall__col" style="left: <?php echo (int) $left; ?>px; width: <?php echo (int) $col_w; ?>px; transform: translateZ(<?php echo (int) $z; ?>px)">
+						<div class="drift-wall__track" style="animation-duration: <?php echo (int) $duration; ?>s; animation-delay: <?php echo esc_attr( $delay ); ?>s">
+							<?php
+							foreach ( $bucket as $item ) {
+								angbantayog_drift_card( $item, false );
+							}
+							foreach ( $bucket as $item ) {
+								angbantayog_drift_card( $item, true );
+							}
+							?>
+						</div>
+					</div>
+				<?php endforeach; ?>
 			</div>
 		</div>
 	</div>
