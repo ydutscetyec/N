@@ -391,8 +391,20 @@ if ( ! $nakaligtaan->have_posts() ) {
 							<?php echo esc_html( $ab_weather['place'] ); ?>
 						</p>
 
+						<p class="wx__when">
+							<?php
+							echo esc_html( trim( sprintf(
+								'%s, %s',
+								$ab_weather['day'],
+								$ab_weather['date']
+							), ', ' ) );
+							?>
+							<?php if ( $ab_weather['updated'] ) : ?>
+								<span class="wx__clock"><?php echo esc_html( $ab_weather['updated'] ); ?></span>
+							<?php endif; ?>
+						</p>
+
 						<div class="wx__reading">
-							<span class="wx__day"><?php echo esc_html( $ab_weather['day'] ); ?></span>
 							<span class="wx__temp"><?php echo esc_html( $ab_weather['temp'] ); ?>&deg;C</span>
 							<?php echo angbantayog_weather_icon( $ab_now['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 						</div>
@@ -431,15 +443,6 @@ if ( ! $nakaligtaan->have_posts() ) {
 					<?php endif; ?>
 				</div>
 
-				<p class="wx__updated">
-					<?php
-					printf(
-						/* translators: %s: time of the last weather reading */
-						esc_html__( 'Huling datos: %s', 'ang-bantayog' ),
-						esc_html( $ab_weather['updated'] )
-					);
-					?>
-				</p>
 			<?php else : ?>
 				<?php /* API unreachable or an unexpected response: show the old banner. */ ?>
 				<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/weather.gif' ); ?>"

@@ -1335,14 +1335,29 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 }
 .wx__pin { width: 14px; height: 14px; flex: none; }
 
-.wx__reading { display: flex; align-items: center; gap: 14px; }
-.wx__day {
+.wx__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 4px 0 2px;
   font-family: var(--nav);
-  font-size: .95rem;
+  font-size: .78rem;
   font-weight: 700;
-  letter-spacing: .1em;
+  letter-spacing: .06em;
   text-transform: uppercase;
+  color: #f6f4f2;
 }
+.wx__clock {
+  padding: 2px 8px;
+  font-size: .68rem;
+  letter-spacing: .1em;
+  color: var(--aqua, #ffc000);
+  background: rgba(0, 0, 0, .22);
+  border-radius: var(--radius);
+}
+
+.wx__reading { display: flex; align-items: center; gap: 14px; }
 .wx__temp {
   font-family: var(--masthead);
   font-size: clamp(2.2rem, 5vw, 3.1rem);
@@ -1406,13 +1421,6 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 .wx__daycard .wx-icon { width: 26px; height: 29px; color: var(--aqua, #ffc000); }
 .wx__dayhigh { font-size: .92rem; font-weight: 700; }
 .wx__daylow { font-size: .72rem; color: rgba(246, 244, 242, .62); }
-
-.wx__updated {
-  margin: 6px 0 0;
-  text-align: right;
-  font-size: .68rem;
-  color: var(--ink-soft);
-}
 
 @media (max-width: 900px) {
   .wx { grid-template-columns: minmax(0, 1fr); gap: 16px; }

@@ -1181,6 +1181,31 @@ function angbantayog_weather_dayname( $text ) {
 }
 
 /**
+ * Full date for a reading, in Filipino.
+ *
+ * Parsed the same timezone-proof way as the day name: explicitly UTC, at
+ * midday, so the calendar date is exactly the one Open-Meteo sent and no
+ * server offset can nudge it either side of midnight.
+ */
+function angbantayog_weather_datetext( $text ) {
+	if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})/', (string) $text, $match ) ) {
+		return '';
+	}
+
+	$months = array(
+		1 => 'Enero', 'Pebrero', 'Marso', 'Abril', 'Mayo', 'Hunyo',
+		'Hulyo', 'Agosto', 'Setyembre', 'Oktubre', 'Nobyembre', 'Disyembre',
+	);
+
+	$month = (int) $match[2];
+	if ( ! isset( $months[ $month ] ) ) {
+		return '';
+	}
+
+	return sprintf( '%d %s %s', (int) $match[3], $months[ $month ], $match[1] );
+}
+
+/**
  * Clock time, reformatted straight from the string Open-Meteo sent.
  *
  * Not converted at all: the value is already local to the requested
@@ -1278,6 +1303,7 @@ function angbantayog_weather() {
 	$data = array(
 		'place'    => ANGBANTAYOG_WEATHER_PLACE,
 		'day'      => angbantayog_weather_dayname( $stamp_text ),
+		'date'     => angbantayog_weather_datetext( $stamp_text ),
 		'temp'     => round( $current['temperature_2m'] ),
 		'code'     => isset( $current['weather_code'] ) ? (int) $current['weather_code'] : 3,
 		'humidity' => isset( $current['relative_humidity_2m'] ) ? round( $current['relative_humidity_2m'] ) : null,
@@ -1288,7 +1314,9 @@ function angbantayog_weather() {
 		'days'     => $days,
 	);
 
-	set_transient( 'angbantayog_weather', $data, 30 * MINUTE_IN_SECONDS );
+	// Open-Meteo refreshes about every 15 minutes, so caching longer than
+	// that just serves stale readings for no saving.
+	set_transient( 'angbantayog_weather', $data, 15 * MINUTE_IN_SECONDS );
 
 	return $data;
 }
