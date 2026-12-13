@@ -72,6 +72,16 @@ angbantayog_mark_used( $balita, $used );
 $lente = angbantayog_section_query( 'multimedia', 1 );
 angbantayog_mark_used( $lente, $used );
 
+/** DRIFT WALL — the sidebar marquee beside Multimedia. Deliberately not
+ *  marked used: it is a repeat-friendly block, and claiming a dozen posts
+ *  here would starve Mga Nakaligtaan further down the page. */
+$drift = angbantayog_feed( 12, $used );
+if ( $drift->post_count < 5 ) {
+	// A young site runs out of unused posts quickly, and a four-card wall
+	// loops too obviously, so fall back to the full recent feed.
+	$drift = angbantayog_feed( 12 );
+}
+
 /** OPINYON — includes parent "Opinyon" plus child categories "Editoryal" and "Kolumn" */
 $opinyon_parent = get_category_by_slug( 'opinyon' );
 $opinyon_cat_ids = array();
@@ -404,7 +414,10 @@ if ( ! $nakaligtaan->have_posts() ) {
 		<aside class="portal__side" aria-label="<?php esc_attr_e( 'Karagdagang basahin', 'ang-bantayog' ); ?>">
 			<div class="portal__rail">
 
-				<!-- PROMO BLOCK -->
+				<!-- DRIFT WALL -->
+			<?php angbantayog_drift_wall( $drift ); ?>
+
+			<!-- PROMO BLOCK -->
 				<div class="promo">
 					<img class="promo__seal" src="<?php echo esc_url( get_template_directory_uri() . '/assets/ang-bantayog-seal.png' ); ?>" alt="" />
 					<p class="promo__kicker"><?php esc_html_e( 'Tinig ng mag-aaral', 'ang-bantayog' ); ?></p>

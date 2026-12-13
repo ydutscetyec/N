@@ -1542,3 +1542,100 @@ function angbantayog_kolum_slider( $query, $empty_text, $interval = 3000 ) {
 	</div>
 	<?php
 }
+
+/* -------------------------------------------------------------------------
+   DRIFT WALL
+   -------------------------------------------------------------------------
+   A slow vertical marquee of article cards for the sidebar. The cards are
+   rendered twice so the animation can loop by translating exactly -50% and
+   land back where it started; the second set is hidden from assistive tech
+   and taken out of the tab order, since it is the same articles again.
+
+   The spacing is a margin on each card rather than a gap on the track. A
+   gap leaves one fewer space than there are cards, so -50% lands half a
+   gap short and the wall visibly jumps once per loop. A margin on every
+   card, last one included, makes each set exactly half the track.
+   ------------------------------------------------------------------------- */
+
+function angbantayog_drift_card( $item, $clone = false ) {
+	$tab = $clone ? ' tabindex="-1"' : '';
+	?>
+	<article class="drift-card"<?php echo $clone ? ' data-clone="1" aria-hidden="true"' : ''; ?>>
+		<a class="drift-card__media" href="<?php echo esc_url( $item['url'] ); ?>" tabindex="-1" aria-hidden="true">
+			<?php echo $item['thumb']; // Already escaped where it was built. ?>
+		</a>
+		<div class="drift-card__body">
+			<p class="tag-row"><span class="tag tag--solid"><?php echo esc_html( $item['label'] ); ?></span></p>
+			<h4 class="drift-card__title"><a href="<?php echo esc_url( $item['url'] ); ?>"<?php echo $tab; ?>><?php echo esc_html( $item['title'] ); ?></a></h4>
+		</div>
+	</article>
+	<?php
+}
+
+/**
+ * @param WP_Query $query            Posts to put on the wall.
+ * @param int      $seconds_per_card Holds the drift speed steady: a wall of
+ *                                   four cards and one of twelve should pass
+ *                                   the eye at the same rate, so the duration
+ *                                   follows the card count instead of being
+ *                                   fixed.
+ */
+function angbantayog_drift_wall( $query, $seconds_per_card = 4 ) {
+	if ( ! $query || ! $query->have_posts() ) {
+		return;
+	}
+
+	$items = array();
+	$i     = 0;
+
+	while ( $query->have_posts() ) {
+		$query->the_post();
+
+		/*
+		 * Eager, not lazy. These sit inside an overflow:hidden viewport, so
+		 * a lazy thumbnail below the fold of the wall never loads until it
+		 * is already on screen, and the card drifts in blank for a beat.
+		 * They are 150px square, so the cost of loading all of them is
+		 * smaller than the flicker.
+		 */
+		if ( has_post_thumbnail( get_the_ID() ) ) {
+			$thumb = get_the_post_thumbnail( get_the_ID(), 'thumbnail', array(
+				'alt'     => '',
+				'loading' => 'eager',
+			) );
+		} else {
+			$thumb = sprintf(
+				'<img src="%s" alt="" loading="eager" />',
+				esc_url( angbantayog_fallback_thumb( $i ) )
+			);
+		}
+
+		$items[] = array(
+			'url'   => get_permalink(),
+			'title' => get_the_title(),
+			'label' => implode( ', ', angbantayog_badge_labels( get_the_ID() ) ),
+			'thumb' => $thumb,
+		);
+		$i++;
+	}
+	wp_reset_postdata();
+
+	$duration = max( 18, count( $items ) * (int) $seconds_per_card );
+	?>
+	<div class="rail-block drift-wall">
+		<h3 class="rail-block__title"><?php esc_html_e( 'Daloy ng Balita', 'ang-bantayog' ); ?></h3>
+		<div class="drift-wall__viewport">
+			<div class="drift-wall__track" style="--drift-duration: <?php echo (int) $duration; ?>s">
+				<?php
+				foreach ( $items as $item ) {
+					angbantayog_drift_card( $item, false );
+				}
+				foreach ( $items as $item ) {
+					angbantayog_drift_card( $item, true );
+				}
+				?>
+			</div>
+		</div>
+	</div>
+	<?php
+}
