@@ -150,50 +150,68 @@
   });
 })();
 
-document.addEventListener("DOMContentLoaded", function() {
-    
-    // 1. Target BOTH your post cards AND your text elements
+/* -------------------------------------------------------------------------
+   Scroll reveal
+   -------------------------------------------------------------------------
+   Rewritten. The previous version had three faults that together made
+   scrolling feel broken:
+
+   1. The observer removed .is-visible again whenever an element left the
+      viewport, so all 126 of them re-animated every time they crossed an
+      edge. Scrolling up and down made the page flicker continuously.
+   2. threshold 0.15 is unreachable for any element taller than about 6.7
+      viewports -- its intersection ratio maxes out at viewport/height. A
+      long article could therefore never reveal and would stay invisible
+      for good.
+   3. The hidden state carried visibility:hidden !important unconditionally,
+      so a JS error or a blocked script left a blank page.
+
+   Now: reveal once then unobserve, a zero threshold with a bottom margin so
+   height cannot matter, and the hidden state scoped to .js-reveal, which
+   only exists once this code has run. ------------------------------------ */
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Deliberately narrower than before. SECTION.container, 'main article',
+    // '.post' and 'main p' wrapped elements that were already being revealed
+    // in their own right, so a section faded in while its children faded in
+    // separately, at different speeds.
     var elementsToReveal = document.querySelectorAll(
-        // Your post/card containers
         'article.hero-card, article.pick-card, article.card, article.list-item, ' +
         'article.kolum-card, article.lente-card, article.opinion-lead, article.side-item, ' +
-        'SECTION.container, article.post, .hentry, .post, main article, ' +
-        
-        // YOUR TEXT ELEMENTS
-        'main p, main h1, main h2, main h3, main h4, .entry-content p, .entry-content h2'
+        'main h2, main h3, .article-content p, .entry-content p'
     );
 
-    // 2. Add the base hidden class to all of them
-    elementsToReveal.forEach(function(el) {
-        // We add 'reveal-up' for cards, and 'reveal-text' for text
-        if (el.tagName === 'P' || el.tagName.startsWith('H')) {
-            el.classList.add('reveal-text');
-        } else {
-            el.classList.add('reveal-up');
-        }
+    // No observer support, or nothing to animate: leave the page alone
+    // entirely. .js-reveal is never added, so nothing is ever hidden.
+    if (!('IntersectionObserver' in window) || !elementsToReveal.length) {
+        return;
+    }
+
+    document.documentElement.classList.add('js-reveal');
+
+    elementsToReveal.forEach(function (el) {
+        var tag = el.tagName;
+        el.classList.add(tag === 'P' || tag.charAt(0) === 'H' ? 'reveal-text' : 'reveal-up');
     });
 
-    // 3. Set up the Observer
-    var observerOptions = {
-        root: null,
-        rootMargin: '0px',
-        threshold: 0.15 // Triggers when 15% of the text is on screen
-    };
-
-    var revealObserver = new IntersectionObserver(function(entries) {
-        entries.forEach(function(entry) {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('is-visible');
-            } else {
-                entry.target.classList.remove('is-visible');
+    var revealObserver = new IntersectionObserver(function (entries, obs) {
+        entries.forEach(function (entry) {
+            if (!entry.isIntersecting) {
+                return;              // never re-hide: that was the flicker
             }
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
         });
-    }, observerOptions);
+    }, {
+        root: null,
+        // Trigger as soon as any part crosses 12% above the bottom edge.
+        // A zero threshold means element height is irrelevant, which is what
+        // fixes the tall-element case.
+        rootMargin: '0px 0px -12% 0px',
+        threshold: 0
+    });
 
-    // 4. Start observing
-    elementsToReveal.forEach(function(el) {
+    elementsToReveal.forEach(function (el) {
         revealObserver.observe(el);
     });
-    
-    console.log('Scroll reveal active on ' + elementsToReveal.length + ' elements (including text)');
 });

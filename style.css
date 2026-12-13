@@ -639,30 +639,49 @@ body[class*="category-"] .section-heading, body[class*="section-"] .section-head
 }
 
 /* ==========================================================================
-   23. Scroll Reveal Effect
+   23. Scroll reveal
    ========================================================================== */
-article.reveal-up, SECTION.reveal-up, .hero-card.reveal-up, .pick-card.reveal-up, .card.reveal-up, .list-item.reveal-up, .kolum-card.reveal-up, .lente-card.reveal-up, .opinion-lead.reveal-up, .side-item.reveal-up {
-    opacity: 0 !important;
-    transform: translateY(50px) !important;
-    transition: all 0.8s ease-out !important;
-    visibility: hidden !important;
+/* Every hidden state below is scoped to .js-reveal, which script.js puts on
+   <html> only after it has confirmed IntersectionObserver support and found
+   something to animate. Previously these rules applied unconditionally with
+   visibility:hidden !important, so a JS error or a blocked script left a
+   blank page. Scoped this way, the worst case is no animation.
+
+   visibility:hidden is also gone: it pulls the element out of the
+   accessibility tree, so a screen reader could not reach anything below the
+   fold. Opacity and transform alone give the same look. */
+
+.js-reveal .reveal-up {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity .7s ease-out, transform .7s ease-out;
 }
-article.reveal-up.is-visible, SECTION.reveal-up.is-visible, .hero-card.is-visible, .pick-card.is-visible, .card.is-visible, .list-item.is-visible, .kolum-card.is-visible, .lente-card.is-visible, .opinion-lead.is-visible, .side-item.is-visible {
-    opacity: 1 !important;
-    transform: translateY(0) !important;
-    visibility: visible !important;
+.js-reveal .reveal-up.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
-p.reveal-text, h1.reveal-text, h2.reveal-text, h3.reveal-text, h4.reveal-text {
-    opacity: 0 !important;
-    transform: translateY(30px) !important;
-    transition: opacity 0.8s ease-out, transform 0.8s ease-out !important;
+
+.js-reveal .reveal-text {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .6s ease-out, transform .6s ease-out;
 }
-p.reveal-text.is-visible, h1.reveal-text.is-visible, h2.reveal-text.is-visible, h3.reveal-text.is-visible, h4.reveal-text.is-visible {
-    opacity: 1 !important;
-    transform: translateY(0) !important;
+.js-reveal .reveal-text.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
-p.reveal-text:nth-of-type(2), h2.reveal-text:nth-of-type(2) { transition-delay: 0.1s !important; }
-p.reveal-text:nth-of-type(3), h2.reveal-text:nth-of-type(3) { transition-delay: 0.2s !important; }
+
+/* The old nth-of-type stagger counted across the whole document rather than
+   within a group, so the delay it added was arbitrary. Dropped. */
+
+@media (prefers-reduced-motion: reduce) {
+  .js-reveal .reveal-up,
+  .js-reveal .reveal-text {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
 
 /* ==========================================================================
    24. Error Page Override
