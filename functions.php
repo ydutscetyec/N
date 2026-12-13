@@ -1076,3 +1076,219 @@ function angbantayog_social_meta() {
 	}
 }
 add_action( 'wp_head', 'angbantayog_social_meta', 5 );
+
+/* -------------------------------------------------------------------------
+   Live weather
+   -------------------------------------------------------------------------
+   Replaces the static weather.gif, which had the day and every temperature
+   baked into the image.
+
+   Open-Meteo needs no API key and allows non-commercial use. The response is
+   cached for 30 minutes, so the site makes about two calls an hour however
+   much traffic it gets, and a failure is cached briefly too so a dead API is
+   not retried on every page view. Anything unexpected in the response makes
+   the whole thing return false and the template falls back to the GIF.
+   ------------------------------------------------------------------------- */
+
+if ( ! defined( 'ANGBANTAYOG_WEATHER_LAT' ) )   { define( 'ANGBANTAYOG_WEATHER_LAT', '6.4333' ); }
+if ( ! defined( 'ANGBANTAYOG_WEATHER_LON' ) )   { define( 'ANGBANTAYOG_WEATHER_LON', '124.7833' ); }
+if ( ! defined( 'ANGBANTAYOG_WEATHER_PLACE' ) ) { define( 'ANGBANTAYOG_WEATHER_PLACE', 'Banga, South Cotabato' ); }
+
+/**
+ * WMO weather code to a plain-language label and an icon group.
+ */
+function angbantayog_weather_code( $code ) {
+	$code = (int) $code;
+
+	$map = array(
+		'clear'   => array( 'label' => 'Maaliwalas',           'codes' => array( 0 ) ),
+		'partly'  => array( 'label' => 'Bahagyang maulap',     'codes' => array( 1, 2 ) ),
+		'cloud'   => array( 'label' => 'Maulap',               'codes' => array( 3 ) ),
+		'fog'     => array( 'label' => 'Mahamog',              'codes' => array( 45, 48 ) ),
+		'drizzle' => array( 'label' => 'Ambon',                'codes' => array( 51, 53, 55, 56, 57 ) ),
+		'rain'    => array( 'label' => 'Maulan',               'codes' => array( 61, 63, 65, 66, 67 ) ),
+		'snow'    => array( 'label' => 'Niyebe',               'codes' => array( 71, 73, 75, 77, 85, 86 ) ),
+		'shower'  => array( 'label' => 'Pabugso-bugsong ulan', 'codes' => array( 80, 81, 82 ) ),
+		'storm'   => array( 'label' => 'Kulog at kidlat',      'codes' => array( 95, 96, 99 ) ),
+	);
+
+	foreach ( $map as $key => $entry ) {
+		if ( in_array( $code, $entry['codes'], true ) ) {
+			return array( 'icon' => $key, 'label' => $entry['label'] );
+		}
+	}
+
+	return array( 'icon' => 'cloud', 'label' => 'Walang datos' );
+}
+
+/**
+ * Inline SVG for a weather icon group.
+ */
+function angbantayog_weather_icon( $key ) {
+	$sun   = '<circle cx="8" cy="8" r="4.1"/><g stroke-linecap="round"><path d="M8 1.1v1.6M8 13.3v1.6M1.1 8h1.6M13.3 8h1.6M3.1 3.1l1.1 1.1M11.8 11.8l1.1 1.1M12.9 3.1l-1.1 1.1M4.2 11.8l-1.1 1.1"/></g>';
+	$cloud = '<path d="M7.2 19.5h9.6a3.9 3.9 0 0 0 .4-7.8 5.9 5.9 0 0 0-11.3-1.2 3.6 3.6 0 0 0 1.3 9z"/>';
+
+	$shapes = array(
+		'clear'   => '<g fill="none" stroke="currentColor" stroke-width="1.6" transform="translate(4 4)">' . $sun . '</g>',
+		'partly'  => '<g fill="none" stroke="currentColor" stroke-width="1.5"><g transform="translate(1 0) scale(.78)">' . $sun . '</g>' . $cloud . '</g>',
+		'cloud'   => '<g fill="none" stroke="currentColor" stroke-width="1.6">' . $cloud . '</g>',
+		'fog'     => '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 9h18M5 13h14M3 17h18M7 21h10"/></g>',
+		'drizzle' => '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' . $cloud . '<path d="M9 21.5v1.2M15 21.5v1.2"/></g>',
+		'rain'    => '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' . $cloud . '<path d="M8.5 21.3l-.8 2.2M12 21.3l-.8 2.2M15.5 21.3l-.8 2.2"/></g>',
+		'shower'  => '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' . $cloud . '<path d="M8 21.2l-1.2 2.6M12.2 21.2L11 23.8M16.4 21.2l-1.2 2.6"/></g>',
+		'snow'    => '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' . $cloud . '<path d="M9 22.6h.01M12 23.4h.01M15 22.6h.01"/></g>',
+		'storm'   => '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">' . $cloud . '<path d="M12.6 20.6l-2.4 3.1h2.6l-1.3 2.6"/></g>',
+	);
+
+	$shape = isset( $shapes[ $key ] ) ? $shapes[ $key ] : $shapes['cloud'];
+
+	return '<svg class="wx-icon" viewBox="0 0 24 27" aria-hidden="true" focusable="false">' . $shape . '</svg>';
+}
+
+/**
+ * Compass point for a bearing in degrees.
+ */
+function angbantayog_weather_bearing( $degrees ) {
+	$points = array( 'N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW' );
+	$index  = (int) round( ( (float) $degrees % 360 ) / 45 ) % 8;
+
+	return $points[ $index ];
+}
+
+/**
+ * Day name for a date Open-Meteo returned.
+ *
+ * Open-Meteo reports times in the requested timezone with no offset marker,
+ * e.g. "2026-12-13T19:15". Feeding that to strtotime() makes PHP read it in
+ * the server's timezone, and formatting it with wp_date() then shifts it
+ * again -- two wrongs that can land a reading on the wrong day entirely.
+ * Parsing the date part explicitly as UTC, at midday so no offset can cross
+ * a boundary, keeps the calendar day exactly as sent.
+ */
+function angbantayog_weather_dayname( $text ) {
+	if ( ! preg_match( '/^(\d{4}-\d{2}-\d{2})/', (string) $text, $match ) ) {
+		return '';
+	}
+
+	$stamp = strtotime( $match[1] . ' 12:00:00 UTC' );
+	if ( ! $stamp ) {
+		return '';
+	}
+
+	$names = array( 'Linggo', 'Lunes', 'Martes', 'Miyerkules', 'Huwebes', 'Biyernes', 'Sabado' );
+
+	return $names[ (int) gmdate( 'w', $stamp ) ];
+}
+
+/**
+ * Clock time, reformatted straight from the string Open-Meteo sent.
+ *
+ * Not converted at all: the value is already local to the requested
+ * timezone, so any conversion here would only move it off.
+ */
+function angbantayog_weather_clock( $text ) {
+	if ( ! preg_match( '/T(\d{2}):(\d{2})/', (string) $text, $match ) ) {
+		return '';
+	}
+
+	$hour   = (int) $match[1];
+	$suffix = $hour >= 12 ? 'PM' : 'AM';
+	$hour12 = $hour % 12;
+	if ( 0 === $hour12 ) {
+		$hour12 = 12;
+	}
+
+	return sprintf( '%d:%s %s', $hour12, $match[2], $suffix );
+}
+
+/**
+ * Current conditions plus a short forecast, or false.
+ */
+function angbantayog_weather() {
+	// A failure is cached as the string 'unavailable', not as false:
+	// get_transient() returns false for "no such transient", so storing false
+	// is indistinguishable from a miss and every page view would re-fetch --
+	// with a 4 second timeout attached, on a site whose API is down.
+	$cached = get_transient( 'angbantayog_weather' );
+	if ( 'unavailable' === $cached ) {
+		return false;
+	}
+	if ( is_array( $cached ) ) {
+		return $cached;
+	}
+
+	$url = add_query_arg(
+		array(
+			'latitude'      => ANGBANTAYOG_WEATHER_LAT,
+			'longitude'     => ANGBANTAYOG_WEATHER_LON,
+			'current'       => 'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,surface_pressure,weather_code',
+			'daily'         => 'weather_code,temperature_2m_max,temperature_2m_min',
+			'timezone'      => 'Asia/Manila',
+			'forecast_days' => 6,
+		),
+		'https://api.open-meteo.com/v1/forecast'
+	);
+
+	// Short timeout: this runs while the page is being built, so a slow API
+	// must not hold the homepage open.
+	$response = wp_remote_get( $url, array( 'timeout' => 4 ) );
+
+	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+		set_transient( 'angbantayog_weather', 'unavailable', 5 * MINUTE_IN_SECONDS );
+		return false;
+	}
+
+	$body = json_decode( wp_remote_retrieve_body( $response ), true );
+
+	// Everything below is checked rather than assumed; a shape change at the
+	// far end should show the old banner, not a fatal error.
+	if ( ! is_array( $body ) || empty( $body['current'] ) || empty( $body['daily']['time'] ) ) {
+		set_transient( 'angbantayog_weather', 'unavailable', 5 * MINUTE_IN_SECONDS );
+		return false;
+	}
+
+	$current = $body['current'];
+	$daily   = $body['daily'];
+
+	if ( ! isset( $current['temperature_2m'] ) ) {
+		set_transient( 'angbantayog_weather', 'unavailable', 5 * MINUTE_IN_SECONDS );
+		return false;
+	}
+
+	$days = array();
+
+	// Skip index 0: that is today, already shown as the current reading.
+	$count = count( $daily['time'] );
+	for ( $i = 1; $i < $count && count( $days ) < 5; $i++ ) {
+		$name = angbantayog_weather_dayname( $daily['time'][ $i ] );
+		if ( ! $name ) {
+			continue;
+		}
+
+		$days[] = array(
+			'name' => $name,
+			'high' => isset( $daily['temperature_2m_max'][ $i ] ) ? round( $daily['temperature_2m_max'][ $i ] ) : null,
+			'low'  => isset( $daily['temperature_2m_min'][ $i ] ) ? round( $daily['temperature_2m_min'][ $i ] ) : null,
+			'code' => isset( $daily['weather_code'][ $i ] ) ? (int) $daily['weather_code'][ $i ] : 3,
+		);
+	}
+
+	$stamp_text = isset( $current['time'] ) ? $current['time'] : $daily['time'][0];
+
+	$data = array(
+		'place'    => ANGBANTAYOG_WEATHER_PLACE,
+		'day'      => angbantayog_weather_dayname( $stamp_text ),
+		'temp'     => round( $current['temperature_2m'] ),
+		'code'     => isset( $current['weather_code'] ) ? (int) $current['weather_code'] : 3,
+		'humidity' => isset( $current['relative_humidity_2m'] ) ? round( $current['relative_humidity_2m'] ) : null,
+		'wind'     => isset( $current['wind_speed_10m'] ) ? round( $current['wind_speed_10m'] ) : null,
+		'bearing'  => isset( $current['wind_direction_10m'] ) ? angbantayog_weather_bearing( $current['wind_direction_10m'] ) : null,
+		'pressure' => isset( $current['surface_pressure'] ) ? round( $current['surface_pressure'], 1 ) : null,
+		'updated'  => angbantayog_weather_clock( $stamp_text ),
+		'days'     => $days,
+	);
+
+	set_transient( 'angbantayog_weather', $data, 30 * MINUTE_IN_SECONDS );
+
+	return $data;
+}

@@ -379,10 +379,73 @@ if ( ! $nakaligtaan->have_posts() ) {
 			</section>
 			
 			<!-- WEATHER BANNER -->
-			<section class="weather-banner" aria-label="<?php esc_attr_e( 'Panahon ngayon', 'ang-bantayog' ); ?>">
-				<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/weather.gif' ); ?>" 
-					 alt="<?php esc_attr_e( 'Weather forecast for Koronadal, South Cotabato', 'ang-bantayog' ); ?>" 
+			<?php $ab_weather = angbantayog_weather(); ?>
+			<section class="weather-banner<?php echo $ab_weather ? ' weather-banner--live' : ''; ?>" aria-label="<?php esc_attr_e( 'Panahon ngayon', 'ang-bantayog' ); ?>">
+			<?php if ( $ab_weather ) :
+				$ab_now = angbantayog_weather_code( $ab_weather['code'] );
+				?>
+				<div class="wx">
+					<div class="wx__now">
+						<p class="wx__place">
+							<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="wx__pin"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 14.6 9 2.6 2.6 0 0 1 12 11.6z" fill="currentColor"/></svg>
+							<?php echo esc_html( $ab_weather['place'] ); ?>
+						</p>
+
+						<div class="wx__reading">
+							<span class="wx__day"><?php echo esc_html( $ab_weather['day'] ); ?></span>
+							<span class="wx__temp"><?php echo esc_html( $ab_weather['temp'] ); ?>&deg;C</span>
+							<?php echo angbantayog_weather_icon( $ab_now['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						</div>
+
+						<p class="wx__label"><?php echo esc_html( $ab_now['label'] ); ?></p>
+
+						<ul class="wx__stats">
+							<?php if ( null !== $ab_weather['humidity'] ) : ?>
+								<li><span><?php esc_html_e( 'Halumigmig', 'ang-bantayog' ); ?></span><strong><?php echo esc_html( $ab_weather['humidity'] ); ?>%</strong></li>
+							<?php endif; ?>
+							<?php if ( null !== $ab_weather['wind'] ) : ?>
+								<li><span><?php esc_html_e( 'Hangin', 'ang-bantayog' ); ?></span><strong><?php echo esc_html( $ab_weather['wind'] ); ?> km/h</strong></li>
+							<?php endif; ?>
+							<?php if ( $ab_weather['bearing'] ) : ?>
+								<li><span><?php esc_html_e( 'Direksyon', 'ang-bantayog' ); ?></span><strong><?php echo esc_html( $ab_weather['bearing'] ); ?></strong></li>
+							<?php endif; ?>
+							<?php if ( null !== $ab_weather['pressure'] ) : ?>
+								<li><span><?php esc_html_e( 'Presyon', 'ang-bantayog' ); ?></span><strong><?php echo esc_html( $ab_weather['pressure'] ); ?> hPa</strong></li>
+							<?php endif; ?>
+						</ul>
+					</div>
+
+					<?php if ( $ab_weather['days'] ) : ?>
+						<ol class="wx__days">
+							<?php foreach ( $ab_weather['days'] as $ab_day ) :
+								$ab_icon = angbantayog_weather_code( $ab_day['code'] );
+								?>
+								<li class="wx__daycard">
+									<span class="wx__dayname"><?php echo esc_html( $ab_day['name'] ); ?></span>
+									<?php echo angbantayog_weather_icon( $ab_icon['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+									<span class="wx__dayhigh"><?php echo esc_html( $ab_day['high'] ); ?>&deg;</span>
+									<span class="wx__daylow"><?php echo esc_html( $ab_day['low'] ); ?>&deg;</span>
+								</li>
+							<?php endforeach; ?>
+						</ol>
+					<?php endif; ?>
+				</div>
+
+				<p class="wx__updated">
+					<?php
+					printf(
+						/* translators: %s: time of the last weather reading */
+						esc_html__( 'Huling datos: %s', 'ang-bantayog' ),
+						esc_html( $ab_weather['updated'] )
+					);
+					?>
+				</p>
+			<?php else : ?>
+				<?php /* API unreachable or an unexpected response: show the old banner. */ ?>
+				<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/weather.gif' ); ?>"
+					 alt="<?php esc_attr_e( 'Panahon sa South Cotabato', 'ang-bantayog' ); ?>"
 					 loading="lazy" />
+			<?php endif; ?>
 			</section>
 
 			<!-- ISPORTS -->
