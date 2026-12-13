@@ -221,3 +221,45 @@ document.addEventListener("DOMContentLoaded", function () {
         revealObserver.observe(el);
     });
 });
+/* -------------------------------------------------------------------------
+   Nav panel images
+   -------------------------------------------------------------------------
+   The hover panels are in the DOM on every page, so eager <img> tags would
+   mean fifteen extra files on every page load for a menu most readers never
+   open. Their URLs are parked in data-nav-src and swapped in on first hover.
+   An idle pass after load covers readers who never hover and touch devices,
+   without competing with anything that matters. -------------------------- */
+(function () {
+  'use strict';
+
+  function fill(scope) {
+    var imgs = scope.querySelectorAll('img[data-nav-src]');
+    for (var i = 0; i < imgs.length; i++) {
+      imgs[i].src = imgs[i].getAttribute('data-nav-src');
+      imgs[i].removeAttribute('data-nav-src');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var items = document.querySelectorAll('.nav__menu > li.menu-item-has-children');
+
+    Array.prototype.forEach.call(items, function (li) {
+      var load = function () {
+        fill(li);
+        li.removeEventListener('pointerenter', load);
+        li.removeEventListener('focusin', load);
+      };
+      li.addEventListener('pointerenter', load);
+      li.addEventListener('focusin', load);
+    });
+
+    window.addEventListener('load', function () {
+      var idle = function () { fill(document); };
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(idle, { timeout: 4000 });
+      } else {
+        setTimeout(idle, 1500);
+      }
+    });
+  });
+})();

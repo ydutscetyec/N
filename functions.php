@@ -330,7 +330,7 @@ add_filter( 'nav_menu_css_class', 'angbantayog_mark_current_menu_items', 10, 2 )
  * on every request would add five queries to every page. The whole set is
  * cached in a single transient instead and rebuilt when a post changes.
  */
-function angbantayog_nav_panel_posts( $slug, $limit = 4 ) {
+function angbantayog_nav_panel_posts( $slug, $limit = 3 ) {
 	static $cache = null;
 
 	if ( null === $cache ) {
@@ -357,13 +357,24 @@ function angbantayog_nav_panel_posts( $slug, $limit = 4 ) {
 		) );
 
 		foreach ( $query->posts as $entry ) {
+			// 'medium' rather than 'thumbnail': these are displayed around
+			// 300px wide now, and 150px would be visibly soft. The markup is
+			// built by hand so the URL can go in data-nav-src and be loaded
+			// on demand -- see the deferred loader in script.js. The panel
+			// lives in the DOM on every page, so eager images here would put
+			// fifteen files on every page load for a menu most readers never
+			// open.
+			$thumb_id = get_post_thumbnail_id( $entry );
+			$src      = $thumb_id ? wp_get_attachment_image_src( $thumb_id, 'medium' ) : false;
+
 			$items[] = array(
 				'title' => get_the_title( $entry ),
 				'url'   => get_permalink( $entry ),
-				'thumb' => get_the_post_thumbnail( $entry, 'thumbnail', array(
-					'loading' => 'lazy',
-					'alt'     => '',
-				) ),
+				'img'   => $src ? array(
+					'url' => $src[0],
+					'w'   => $src[1],
+					'h'   => $src[2],
+				) : null,
 			);
 		}
 	}
@@ -427,7 +438,7 @@ function angbantayog_fallback_menu() {
 		);
 
 		if ( $has_panel ) {
-			echo '<div class="nav-panel">';
+			printf( '<div class="nav-panel%s">', $children ? ' nav-panel--split' : '' );
 
 			if ( $children ) {
 				echo '<ul class="sub-menu">';
@@ -445,11 +456,21 @@ function angbantayog_fallback_menu() {
 			if ( $panel_posts ) {
 				echo '<div class="nav-panel__posts">';
 				foreach ( $panel_posts as $entry ) {
+					if ( $entry['img'] ) {
+						$media = sprintf(
+							'<img data-nav-src="%s" width="%d" height="%d" alt="" decoding="async">',
+							esc_url( $entry['img']['url'] ),
+							(int) $entry['img']['w'],
+							(int) $entry['img']['h']
+						);
+					} else {
+						$media = '';
+					}
+
 					printf(
 						'<a class="nav-post" href="%s"><span class="nav-post__media">%s</span><span class="nav-post__title">%s</span></a>',
 						esc_url( $entry['url'] ),
-						// Already escaped markup from get_the_post_thumbnail().
-						$entry['thumb'] ? $entry['thumb'] : '<span class="nav-post__media--empty"></span>',
+						$media,
 						esc_html( $entry['title'] )
 					);
 				}

@@ -933,7 +933,7 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   margin: 0;
   /* Aligns the contents to the same 1240px column as .container, without
      needing a wrapper element inside the panel. */
-  padding: 14px max(16px, calc((100% - 1240px) / 2)) 18px;
+  padding: 22px max(16px, calc((100% - 1240px) / 2)) 26px;
   list-style: none;
   background: var(--surface-2);
   border-bottom: 3px solid var(--accent);
@@ -974,7 +974,7 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   display: block;
   padding: 9px 2px;
   font-family: var(--nav);
-  font-size: .72rem;
+  font-size: .78rem;
   font-weight: 700;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -1150,17 +1150,28 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 
 /* Nested in .nav-panel this is a plain row, not the bar itself, so the
    absolute positioning and hidden state from the rule above are undone. */
+/* Sections that have sub-sections put them in their own column on the left,
+   with the news filling the rest. Sections without any just get the news
+   across the full width. */
+.nav-panel--split {
+  display: grid;
+  grid-template-columns: minmax(136px, auto) minmax(0, 1fr);
+  gap: 0 36px;
+  align-items: stretch;
+}
+
 .nav-panel .sub-menu {
   position: static;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 20px;
-  margin: 0 0 12px;
-  padding: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0;
+  padding: 0 32px 0 0;
   list-style: none;
   background: none;
   border: 0;
+  border-right: 1px solid var(--line);
   box-shadow: none;
   opacity: 1;
   visibility: visible;
@@ -1171,45 +1182,50 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 
 .nav-panel__posts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px 22px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 24px;
 }
 
 /* Scoped through .nav-panel so it outweighs `.nav__menu a`, which is
    (0,1,1) and would otherwise force display:block plus the nav's own
    padding, uppercasing and letter-spacing onto these cards. */
+/* Scoped through .nav-panel so it outweighs `.nav__menu a`, which is
+   (0,1,1) and would otherwise force display:block on the cards plus the
+   nav's own padding, uppercasing and letter-spacing. */
 .nav-panel .nav-post {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
-  gap: 11px;
-  align-items: start;
+  display: block;
   padding: 0;
   border-bottom: 0;
   font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
 }
-.nav-panel .nav-post__media { display: block; line-height: 0; }
-.nav-post__media img,
-.nav-post__media--empty {
+.nav-panel .nav-post__media {
   display: block;
-  width: 78px;
-  height: 58px;
-  object-fit: cover;
+  line-height: 0;
+  aspect-ratio: 16 / 9;
   background: var(--line);
   border-radius: var(--radius);
+  overflow: hidden;
 }
-.nav-post__title {
+.nav-panel .nav-post__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nav-panel .nav-post__title {
+  display: -webkit-box;
+  margin-top: 10px;
   font-family: var(--display);
-  font-size: .84rem;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -.01em;
+  line-height: 1.28;
+  letter-spacing: -.012em;
   color: var(--ink);
   transition: color .18s ease;
   /* Headlines vary wildly in length; cap them so the row stays even. */
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -1218,6 +1234,7 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 
 @media (max-width: 1080px) {
   .nav-panel__posts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nav-panel--split { grid-template-columns: minmax(120px, auto) minmax(0, 1fr); gap: 0 24px; }
 }
 
 @media (max-width: 860px) {
@@ -1237,7 +1254,8 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
     box-shadow: none;
   }
   .nav-panel::before { content: none; }
-  .nav-panel .sub-menu { margin-bottom: 0; }
+  .nav-panel--split { display: block; }
+  .nav-panel .sub-menu { margin-bottom: 0; padding-right: 0; border-right: 0; }
   /* The thumbnails are a desktop affordance; the burger menu is for getting
      somewhere, not browsing. */
   .nav-panel__posts { display: none; }
