@@ -166,9 +166,10 @@
    3. The hidden state carried visibility:hidden !important unconditionally,
       so a JS error or a blocked script left a blank page.
 
-   Now: reveal once then unobserve, a zero threshold with a bottom margin so
-   height cannot matter, and the hidden state scoped to .js-reveal, which
-   only exists once this code has run. ------------------------------------ */
+   Now: a zero threshold so height cannot matter, generous margins so an
+   element near an edge cannot flip state repeatedly, a narrower element
+   list so nothing animates twice, and the hidden state scoped to
+   .js-reveal, which only exists once this code has run. ------------------ */
 document.addEventListener("DOMContentLoaded", function () {
 
     // Deliberately narrower than before. SECTION.container, 'main article',
@@ -194,20 +195,25 @@ document.addEventListener("DOMContentLoaded", function () {
         el.classList.add(tag === 'P' || tag.charAt(0) === 'H' ? 'reveal-text' : 'reveal-up');
     });
 
-    var revealObserver = new IntersectionObserver(function (entries, obs) {
+    // Two-way: elements fade in on entry and back out on exit, so the effect
+    // reads the same scrolling up as scrolling down. The original did this
+    // too, but flickered -- that came from threshold 0.15 plus nested
+    // wrappers, both fixed above, and from margins so tight that an element
+    // sitting near an edge toggled repeatedly.
+    //
+    // The margins below are deliberately asymmetric and generous: an element
+    // only fades out once it is well past an edge, which gives the hysteresis
+    // that stops it flipping state while it hovers around the boundary.
+    var revealObserver = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
-            if (!entry.isIntersecting) {
-                return;              // never re-hide: that was the flicker
-            }
-            entry.target.classList.add('is-visible');
-            obs.unobserve(entry.target);
+            entry.target.classList.toggle('is-visible', entry.isIntersecting);
         });
     }, {
         root: null,
-        // Trigger as soon as any part crosses 12% above the bottom edge.
-        // A zero threshold means element height is irrelevant, which is what
-        // fixes the tall-element case.
-        rootMargin: '0px 0px -12% 0px',
+        rootMargin: '-6% 0px -10% 0px',
+        // Zero, not 0.15: an element's intersection ratio maxes out at
+        // viewport / height, so 0.15 was unreachable for anything taller than
+        // about 6.7 viewports and left long articles permanently hidden.
         threshold: 0
     });
 

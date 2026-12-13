@@ -323,6 +323,67 @@ function angbantayog_mark_current_menu_items( $classes, $item ) {
 }
 add_filter( 'nav_menu_css_class', 'angbantayog_mark_current_menu_items', 10, 2 );
 
+/**
+ * Latest posts for a section's hover panel.
+ *
+ * Every page render draws the whole nav, so doing one WP_Query per section
+ * on every request would add five queries to every page. The whole set is
+ * cached in a single transient instead and rebuilt when a post changes.
+ */
+function angbantayog_nav_panel_posts( $slug, $limit = 4 ) {
+	static $cache = null;
+
+	if ( null === $cache ) {
+		$cache = get_transient( 'angbantayog_nav_panels' );
+		if ( ! is_array( $cache ) ) {
+			$cache = array();
+		}
+	}
+
+	if ( isset( $cache[ $slug ] ) ) {
+		return $cache[ $slug ];
+	}
+
+	$items = array();
+	$term  = get_category_by_slug( $slug );
+
+	if ( $term ) {
+		$query = new WP_Query( array(
+			'cat'                 => $term->term_id,
+			'posts_per_page'      => $limit,
+			'post_status'         => 'publish',
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+		) );
+
+		foreach ( $query->posts as $entry ) {
+			$items[] = array(
+				'title' => get_the_title( $entry ),
+				'url'   => get_permalink( $entry ),
+				'thumb' => get_the_post_thumbnail( $entry, 'thumbnail', array(
+					'loading' => 'lazy',
+					'alt'     => '',
+				) ),
+			);
+		}
+	}
+
+	$cache[ $slug ] = $items;
+	set_transient( 'angbantayog_nav_panels', $cache, 10 * MINUTE_IN_SECONDS );
+
+	return $items;
+}
+
+/**
+ * Rebuild the panels when the posts behind them change.
+ */
+function angbantayog_flush_nav_panels() {
+	delete_transient( 'angbantayog_nav_panels' );
+}
+add_action( 'save_post', 'angbantayog_flush_nav_panels' );
+add_action( 'deleted_post', 'angbantayog_flush_nav_panels' );
+add_action( 'switch_theme', 'angbantayog_flush_nav_panels' );
+
 function angbantayog_fallback_menu() {
 	$links = array(
 		array( 'slug' => 'home', 'label' => __( 'Home', 'ang-bantayog' ), 'url' => home_url( '/' ) ),
@@ -346,13 +407,15 @@ function angbantayog_fallback_menu() {
 	echo '<ul id="mainMenu" class="nav__menu">';
 
 	foreach ( $links as $link ) {
-		$children = angbantayog_nav_children( $link['slug'] );
-		$classes  = array();
+		$children    = angbantayog_nav_children( $link['slug'] );
+		$panel_posts = angbantayog_nav_panel_posts( $link['slug'] );
+		$has_panel   = $children || $panel_posts;
+		$classes     = array();
 
 		if ( angbantayog_is_section_current( $link['slug'] ) ) {
 			$classes[] = 'active';
 		}
-		if ( $children ) {
+		if ( $has_panel ) {
 			$classes[] = 'menu-item-has-children';
 		}
 
@@ -363,17 +426,37 @@ function angbantayog_fallback_menu() {
 			esc_html( $link['label'] )
 		);
 
-		if ( $children ) {
-			echo '<ul class="sub-menu">';
-			foreach ( $children as $child_slug => $child_label ) {
-				printf(
-					'<li class="%s"><a href="%s">%s</a></li>',
-					esc_attr( angbantayog_is_section_current( $child_slug ) ? 'active' : '' ),
-					esc_url( angbantayog_section_url( $child_slug ) ),
-					esc_html( $child_label )
-				);
+		if ( $has_panel ) {
+			echo '<div class="nav-panel">';
+
+			if ( $children ) {
+				echo '<ul class="sub-menu">';
+				foreach ( $children as $child_slug => $child_label ) {
+					printf(
+						'<li class="%s"><a href="%s">%s</a></li>',
+						esc_attr( angbantayog_is_section_current( $child_slug ) ? 'active' : '' ),
+						esc_url( angbantayog_section_url( $child_slug ) ),
+						esc_html( $child_label )
+					);
+				}
+				echo '</ul>';
 			}
-			echo '</ul>';
+
+			if ( $panel_posts ) {
+				echo '<div class="nav-panel__posts">';
+				foreach ( $panel_posts as $entry ) {
+					printf(
+						'<a class="nav-post" href="%s"><span class="nav-post__media">%s</span><span class="nav-post__title">%s</span></a>',
+						esc_url( $entry['url'] ),
+						// Already escaped markup from get_the_post_thumbnail().
+						$entry['thumb'] ? $entry['thumb'] : '<span class="nav-post__media--empty"></span>',
+						esc_html( $entry['title'] )
+					);
+				}
+				echo '</div>';
+			}
+
+			echo '</div>';
 		}
 
 		echo '</li>';
