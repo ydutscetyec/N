@@ -324,6 +324,17 @@ function angbantayog_mark_current_menu_items( $classes, $item ) {
 add_filter( 'nav_menu_css_class', 'angbantayog_mark_current_menu_items', 10, 2 );
 
 /**
+ * Cache key for the nav panels.
+ *
+ * The suffix is a schema version, not decoration. These entries are stored
+ * for ten minutes, so when the shape of an entry changes, a site that
+ * upgrades mid-window would otherwise read yesterday's shape back out and
+ * fatal on the missing key -- which is exactly what happened when 'thumb'
+ * became 'img'. Bump this whenever the array below gains or loses a key.
+ */
+define( 'ANGBANTAYOG_NAV_CACHE', 'angbantayog_nav_panels_v2' );
+
+/**
  * Latest posts for a section's hover panel.
  *
  * Every page render draws the whole nav, so doing one WP_Query per section
@@ -334,7 +345,7 @@ function angbantayog_nav_panel_posts( $slug, $limit = 3 ) {
 	static $cache = null;
 
 	if ( null === $cache ) {
-		$cache = get_transient( 'angbantayog_nav_panels' );
+		$cache = get_transient( ANGBANTAYOG_NAV_CACHE );
 		if ( ! is_array( $cache ) ) {
 			$cache = array();
 		}
@@ -380,7 +391,7 @@ function angbantayog_nav_panel_posts( $slug, $limit = 3 ) {
 	}
 
 	$cache[ $slug ] = $items;
-	set_transient( 'angbantayog_nav_panels', $cache, 10 * MINUTE_IN_SECONDS );
+	set_transient( ANGBANTAYOG_NAV_CACHE, $cache, 10 * MINUTE_IN_SECONDS );
 
 	return $items;
 }
@@ -389,7 +400,8 @@ function angbantayog_nav_panel_posts( $slug, $limit = 3 ) {
  * Rebuild the panels when the posts behind them change.
  */
 function angbantayog_flush_nav_panels() {
-	delete_transient( 'angbantayog_nav_panels' );
+	delete_transient( ANGBANTAYOG_NAV_CACHE );
+	delete_transient( 'angbantayog_nav_panels' ); // retired key, cleaned up on the way past
 }
 add_action( 'save_post', 'angbantayog_flush_nav_panels' );
 add_action( 'deleted_post', 'angbantayog_flush_nav_panels' );
@@ -456,7 +468,7 @@ function angbantayog_fallback_menu() {
 			if ( $panel_posts ) {
 				echo '<div class="nav-panel__posts">';
 				foreach ( $panel_posts as $entry ) {
-					if ( $entry['img'] ) {
+					if ( ! empty( $entry['img'] ) ) {
 						$media = sprintf(
 							'<img data-nav-src="%s" width="%d" height="%d" alt="" decoding="async">',
 							esc_url( $entry['img']['url'] ),
