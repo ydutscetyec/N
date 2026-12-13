@@ -1348,14 +1348,22 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   text-transform: uppercase;
   color: #f6f4f2;
 }
-.wx__clock {
-  padding: 2px 8px;
-  font-size: .68rem;
+/* Tabular figures so the seconds do not jiggle the line as they tick. */
+.wx__now { font-variant-numeric: tabular-nums; }
+
+.wx__measured {
+  margin-left: 8px;
+  font-family: var(--nav);
+  font-size: .6rem;
+  font-weight: 700;
   letter-spacing: .1em;
+  text-transform: uppercase;
   color: var(--aqua, #ffc000);
-  background: rgba(0, 0, 0, .22);
-  border-radius: var(--radius);
 }
+
+/* Shown when the API cannot be reached. Same frame, no invented numbers. */
+.wx--empty { grid-template-columns: minmax(0, 1fr); }
+.wx--empty .wx__label { color: rgba(246, 244, 242, .9); }
 
 .wx__reading { display: flex; align-items: center; gap: 14px; }
 .wx__temp {

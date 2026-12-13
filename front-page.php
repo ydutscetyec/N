@@ -392,16 +392,13 @@ if ( ! $nakaligtaan->have_posts() ) {
 						</p>
 
 						<p class="wx__when">
-							<?php
-							echo esc_html( trim( sprintf(
-								'%s, %s',
-								$ab_weather['day'],
-								$ab_weather['date']
-							), ', ' ) );
-							?>
-							<?php if ( $ab_weather['updated'] ) : ?>
-								<span class="wx__clock"><?php echo esc_html( $ab_weather['updated'] ); ?></span>
-							<?php endif; ?>
+							<?php /* Server value is the starting point only; script.js replaces
+							       it with a ticking Asia/Manila clock, so the date and time are
+							       the reader's actual moment rather than whenever the 15 minute
+							       cache happened to be filled. */ ?>
+							<span class="wx__now" data-wx-clock><?php
+								echo esc_html( trim( sprintf( '%s, %s', $ab_weather['day'], $ab_weather['date'] ), ', ' ) );
+							?></span>
 						</p>
 
 						<div class="wx__reading">
@@ -409,7 +406,15 @@ if ( ! $nakaligtaan->have_posts() ) {
 							<?php echo angbantayog_weather_icon( $ab_now['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 						</div>
 
-						<p class="wx__label"><?php echo esc_html( $ab_now['label'] ); ?></p>
+						<p class="wx__label">
+							<?php echo esc_html( $ab_now['label'] ); ?>
+							<?php if ( $ab_weather['updated'] ) : ?>
+								<span class="wx__measured"><?php
+									/* translators: %s: clock time of the weather reading */
+									printf( esc_html__( 'sukat noong %s', 'ang-bantayog' ), esc_html( $ab_weather['updated'] ) );
+								?></span>
+							<?php endif; ?>
+						</p>
 
 						<ul class="wx__stats">
 							<?php if ( null !== $ab_weather['humidity'] ) : ?>
@@ -444,10 +449,20 @@ if ( ! $nakaligtaan->have_posts() ) {
 				</div>
 
 			<?php else : ?>
-				<?php /* API unreachable or an unexpected response: show the old banner. */ ?>
-				<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/weather.gif' ); ?>"
-					 alt="<?php esc_attr_e( 'Panahon sa South Cotabato', 'ang-bantayog' ); ?>"
-					 loading="lazy" />
+				<?php /* Deliberately NOT the old weather.gif. That image has a day and a
+				       temperature painted into it, so using it as a fallback would show
+				       readers invented weather as though it were a live reading. An
+				       honest empty state is better than a confident wrong one. */ ?>
+				<div class="wx wx--empty">
+					<div class="wx__now-col">
+						<p class="wx__place">
+							<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="wx__pin"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 14.6 9 2.6 2.6 0 0 1 12 11.6z" fill="currentColor"/></svg>
+							<?php echo esc_html( ANGBANTAYOG_WEATHER_PLACE ); ?>
+						</p>
+						<p class="wx__when"><span class="wx__now" data-wx-clock></span></p>
+						<p class="wx__label"><?php esc_html_e( 'Pansamantalang hindi makuha ang datos ng panahon.', 'ang-bantayog' ); ?></p>
+					</div>
+				</div>
 			<?php endif; ?>
 			</section>
 

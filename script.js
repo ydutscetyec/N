@@ -353,3 +353,77 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 })();
+
+/* -------------------------------------------------------------------------
+   Live clock on the weather banner
+   -------------------------------------------------------------------------
+   The server renders the date once, which then sits frozen for however long
+   the weather cache lives. This replaces it with a ticking clock so the
+   banner shows the reader's actual moment.
+
+   Pinned to Asia/Manila rather than the device clock: it is the paper's
+   local time, and a reader abroad should see the time where the news is,
+   not their own. Day and month names are written out here rather than left
+   to Intl, so they match the Filipino the rest of the banner uses whatever
+   locale data the browser ships. ----------------------------------------- */
+(function () {
+  'use strict';
+
+  var DAYS   = ['Linggo', 'Lunes', 'Martes', 'Miyerkules', 'Huwebes', 'Biyernes', 'Sabado'];
+  var MONTHS = ['Enero', 'Pebrero', 'Marso', 'Abril', 'Mayo', 'Hunyo',
+                'Hulyo', 'Agosto', 'Setyembre', 'Oktubre', 'Nobyembre', 'Disyembre'];
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var targets = document.querySelectorAll('[data-wx-clock]');
+    if (!targets.length) { return; }
+
+    var formatter;
+    try {
+      formatter = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Manila',
+        weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric',
+        hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: false
+      });
+    } catch (e) {
+      return; // no Intl, or the zone is unknown: leave the server's text alone
+    }
+
+    var WEEKDAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+    function tick() {
+      var parts = {};
+      formatter.formatToParts(new Date()).forEach(function (part) {
+        parts[part.type] = part.value;
+      });
+
+      var dayIndex = WEEKDAYS[(parts.weekday || '').slice(0, 3)];
+      var hour24   = parseInt(parts.hour, 10);
+      var suffix   = hour24 >= 12 ? 'PM' : 'AM';
+      var hour12   = hour24 % 12;
+      if (hour12 === 0) { hour12 = 12; }
+
+      var text = (dayIndex === undefined ? '' : DAYS[dayIndex] + ', ')
+        + parseInt(parts.day, 10) + ' '
+        + MONTHS[parseInt(parts.month, 10) - 1] + ' '
+        + parts.year + ' · '
+        + hour12 + ':' + parts.minute + ':' + parts.second + ' ' + suffix;
+
+      for (var i = 0; i < targets.length; i++) {
+        targets[i].textContent = text;
+      }
+    }
+
+    tick();
+    var timer = setInterval(tick, 1000);
+
+    // No point running a clock nobody is looking at.
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        clearInterval(timer);
+      } else {
+        tick();
+        timer = setInterval(tick, 1000);
+      }
+    });
+  });
+})();
