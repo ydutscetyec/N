@@ -238,13 +238,21 @@ document.addEventListener("DOMContentLoaded", function () {
     // '.post' and 'main p' wrapped elements that were already being revealed
     // in their own right, so a section faded in while its children faded in
     // separately, at different speeds.
-    var elementsToReveal = document.querySelectorAll(
-        // :not(.slide) -- slides are display:none until active and have
-        // their own fade-in, so letting the reveal observer hold them at
-        // opacity 0 would blank the hero each time the slider advances.
-        'article.hero-card:not(.slide), article.pick-card, article.card, article.list-item, ' +
-        'article.kolum-card, article.lente-card, article.opinion-lead, article.side-item, ' +
-        'main h2, main h3, .article-content p, .entry-content p'
+    var elementsToReveal = Array.prototype.filter.call(
+        document.querySelectorAll(
+            // :not(.slide) -- slides are display:none until active and have
+            // their own fade-in, so letting the reveal observer hold them at
+            // opacity 0 would blank the hero each time the slider advances.
+            'article.hero-card:not(.slide), article.pick-card, article.card, article.list-item, ' +
+            'article.kolum-card, article.lente-card, article.opinion-lead, article.side-item, ' +
+            'main h2, main h3, .article-content p, .entry-content p'
+        ),
+        function (el) {
+            // Cards inside a column slider are moved off to the side by a
+            // transform, so the observer reads them as out of view and would
+            // hold them at opacity 0 -- the card would slide in blank.
+            return !el.closest || !el.closest('[data-kolum-slider]');
+        }
     );
 
     // No observer support, or nothing to animate: leave the page alone
@@ -498,6 +506,85 @@ document.addEventListener("DOMContentLoaded", function () {
         refresh(); // catch up on whatever was missed while away
         start();
       }
+    });
+  });
+})();
+
+/* -------------------------------------------------------------------------
+   Opinyon / Lathalain column sliders
+   -------------------------------------------------------------------------
+   One story visible per column, advancing on its own. The track is moved
+   with a transform rather than slides being shown and hidden, so it reads
+   as a slide. Pauses on hover and focus, while scrolled out of view, and
+   while the tab is in the background; a dot click restarts the interval
+   rather than letting the next slide arrive a moment later. ------------- */
+(function () {
+  'use strict';
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var sliders = document.querySelectorAll('[data-kolum-slider]');
+    if (!sliders.length) { return; }
+
+    var reduceMotion = window.matchMedia
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    Array.prototype.forEach.call(sliders, function (slider) {
+      var track = slider.querySelector('.kolum-slider__track');
+      if (!track) { return; }
+
+      var slides = track.children;
+      var dots   = slider.querySelectorAll('.kolum-slider__dot');
+      var delay  = parseInt(slider.getAttribute('data-autoplay'), 10) || 3000;
+      var index  = 0;
+      var timer  = null;
+
+      if (slides.length < 2) { return; }
+
+      function show(next) {
+        index = (next + slides.length) % slides.length;
+        track.style.transform = 'translateX(-' + (index * 100) + '%)';
+        for (var i = 0; i < dots.length; i++) {
+          dots[i].classList.toggle('is-active', i === index);
+        }
+      }
+
+      function stop() {
+        if (timer) { clearInterval(timer); timer = null; }
+      }
+
+      function start() {
+        if (reduceMotion) { return; }
+        stop();
+        timer = setInterval(function () { show(index + 1); }, delay);
+      }
+
+      Array.prototype.forEach.call(dots, function (dot, position) {
+        dot.addEventListener('click', function () {
+          show(position);
+          start();
+        });
+      });
+
+      slider.addEventListener('pointerenter', stop);
+      slider.addEventListener('pointerleave', start);
+      slider.addEventListener('focusin', stop);
+      slider.addEventListener('focusout', start);
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { stop(); } else { start(); }
+      });
+
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) { start(); } else { stop(); }
+          });
+        }, { threshold: 0 }).observe(slider);
+      } else {
+        start();
+      }
+
+      show(0);
     });
   });
 })();

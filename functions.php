@@ -1480,3 +1480,65 @@ add_action( 'rest_api_init', 'angbantayog_register_weather_route' );
 function angbantayog_weather_route() {
 	return new WP_REST_Response( array( 'html' => angbantayog_weather_banner_html() ), 200 );
 }
+
+/**
+ * A column that shows one story at a time and slides to the next.
+ *
+ * Used by the Opinyon and Lathalain columns. Every post is rendered in the
+ * same full-bleed .opinion-lead style and laid out in a flex track; the
+ * script moves the track rather than swapping visibility, so the change
+ * reads as a slide rather than a cut.
+ */
+function angbantayog_kolum_slider( $query, $empty_text, $interval = 3000 ) {
+	if ( ! $query->have_posts() ) {
+		printf( '<p class="empty">%s</p>', esc_html( $empty_text ) );
+		return;
+	}
+
+	$slides = array();
+
+	while ( $query->have_posts() ) {
+		$query->the_post();
+		ob_start();
+		?>
+		<article class="opinion-lead kolum-slide">
+			<a class="opinion-lead__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
+				<?php angbantayog_post_thumb( get_the_ID(), 'angbantayog-wide', 0, '' ); ?>
+			</a>
+			<div class="opinion-lead__body">
+				<p class="tag-row">
+					<?php foreach ( angbantayog_badge_labels( get_the_ID() ) as $label ) : ?>
+						<span class="tag tag--solid"><?php echo esc_html( $label ); ?></span>
+					<?php endforeach; ?>
+				</p>
+				<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
+				<p class="byline"><?php echo esc_html( get_the_author() ); ?> &middot; <?php echo esc_html( get_the_date() ); ?></p>
+			</div>
+		</article>
+		<?php
+		$slides[] = ob_get_clean();
+	}
+	wp_reset_postdata();
+
+	$count = count( $slides );
+	?>
+	<div class="kolum-slider" data-kolum-slider data-autoplay="<?php echo (int) $interval; ?>">
+		<div class="kolum-slider__track">
+			<?php echo implode( '', $slides ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+		</div>
+
+		<?php if ( $count > 1 ) : ?>
+			<div class="kolum-slider__dots">
+				<?php for ( $i = 0; $i < $count; $i++ ) : ?>
+					<button type="button" class="kolum-slider__dot<?php echo 0 === $i ? ' is-active' : ''; ?>" data-slide-to="<?php echo (int) $i; ?>">
+						<span class="screen-reader-text"><?php
+							/* translators: %d: story number within the slider */
+							printf( esc_html__( 'Kuwento %d', 'ang-bantayog' ), (int) $i + 1 );
+						?></span>
+					</button>
+				<?php endfor; ?>
+			</div>
+		<?php endif; ?>
+	</div>
+	<?php
+}

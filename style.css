@@ -544,83 +544,13 @@ body[class*="category-"] .section-heading, body[class*="section-"] .section-head
 /* 1. Grid spacing between the two columns */
 .kolum-grid { gap: 24px !important; }
 
-/* 2. Opinyon: Horizontal card layout matching Lathalain */
-#opinyon .kolum-card {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 10px !important; /* TIGHT gap between image and text */
-    margin-bottom: 16px !important;
-    padding: 0 !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-}
-
-/* 3. Opinyon: Image sizing */
-#opinyon .kolum-card__media {
-    flex: 0 0 100px !important;
-    width: 100px !important;
-    height: 75px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-#opinyon .kolum-card__media img {
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-    display: block !important;
-}
-
-/* 4. Opinyon: Text block */
-#opinyon .kolum-card__body {
-    flex: 1 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-}
-#opinyon .kolum-card__body .eyebrow {
-    font-size: 11px !important;
-    margin-bottom: 4px !important;
-    color: var(--accent) !important;
-}
-#opinyon .kolum-card__body h3 {
-    font-size: 15px !important;
-    margin: 0 0 4px 0 !important;
-    line-height: 1.3 !important;
-}
-#opinyon .kolum-card__body .byline {
-    font-size: 11px !important;
-    color: var(--ink-soft) !important;
-    margin: 0 !important;
-}
-
-/* 5. Hide the pull quote in compact view to save space */
-#opinyon .kolum-card__pull { display: none !important; }
-
-/* 6. Opinyon: Featured lead card adjustments */
-#opinyon .opinion-lead {
-    margin-bottom: 20px !important;
-    padding-bottom: 16px !important;
-    border-bottom: 1px solid var(--line) !important;
-}
-#opinyon .opinion-lead__media img {
-    max-height: 220px !important;
-    object-fit: cover !important;
-}
-#opinyon .opinion-lead__body {
-    padding: 12px 0 0 0 !important;
-}
-#opinyon .opinion-lead__body h3 {
-    font-size: 18px !important;
-    margin: 8px 0 6px 0 !important;
-}
-#opinyon .opinion-lead__body .byline {
-    font-size: 12px !important;
-    margin: 0 !important;
-}
+/* 2. Opinyon: the compact card overrides that used to live here are gone.
+   The column no longer renders .kolum-card at all -- it is a single
+   sliding .opinion-lead now (section 29) -- and the .opinion-lead rules
+   actively fought it. `#opinyon .opinion-lead__media img { max-height:
+   220px !important }` is an ID plus !important, so it beat the slider's
+   own sizing and squashed only that column, leaving the two columns
+   visibly different heights. */
 
 /* 7. Lathalain: Ensure it matches the compact horizontal style */
 #lathalain .list-item {
@@ -1471,4 +1401,85 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 }
 @media (prefers-reduced-motion: reduce) {
   .wx__live::before { animation: none; }
+}
+
+/* ==========================================================================
+   29. Opinyon / Lathalain column slider
+   ========================================================================== */
+/* One story at a time, sliding sideways. The track is moved with a
+   transform rather than the slides being shown and hidden, so the change
+   reads as a slide instead of a cut, and only one card occupies the
+   column's height. */
+
+/* The ratio sits on the slider, so its height is a function of the column
+   width alone -- not of how many slides there are, how long a headline
+   runs, or whether the images have loaded yet. Sizing from the contents
+   gave the four-slide Opinyon column a different height from the
+   two-slide Lathalain one, and the row looked broken. */
+.kolum-slider {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+}
+
+.kolum-slider__track {
+  display: flex;
+  height: 100%;
+  transition: transform .6s cubic-bezier(.4, 0, .2, 1);
+}
+.kolum-slider__track > .kolum-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  border-radius: 0;
+}
+
+/* .opinion-lead__media is an inline anchor whose image sizes itself from
+   width:100% plus aspect-ratio. Inside a non-wrapping flex track that
+   resolved inconsistently -- measured 454x220 in one column against
+   454x340 in the other. Filling a definite height instead removes the
+   guesswork, and holds the space before the image has loaded. */
+.kolum-slider .opinion-lead__media {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+}
+.kolum-slider .opinion-lead__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+}
+
+/* Top right, clear of the headline gradient at the bottom of the card. */
+.kolum-slider__dots {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+}
+.kolum-slider__dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(246, 244, 242, .5);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  cursor: pointer;
+  transition: background-color .2s ease, transform .2s ease;
+}
+.kolum-slider__dot:hover { background: rgba(246, 244, 242, .85); }
+.kolum-slider__dot.is-active {
+  background: var(--aqua, #ffc000);
+  transform: scale(1.3);
+}
+.kolum-slider__dot:focus-visible { outline: 2px solid var(--aqua, #ffc000); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kolum-slider__track { transition: none; }
 }

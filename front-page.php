@@ -321,38 +321,12 @@ if ( ! $nakaligtaan->have_posts() ) {
 						<h2><?php esc_html_e( 'Opinyon', 'ang-bantayog' ); ?></h2>
 						<a class="band-more" href="<?php echo esc_url( angbantayog_section_url( 'opinyon' ) ); ?>"><?php esc_html_e( 'Lahat', 'ang-bantayog' ); ?></a>
 					</div>
-					<?php if ( $opinyon->have_posts() ) : $i = 0; while ( $opinyon->have_posts() ) : $opinyon->the_post(); ?>
-						<?php if ( 0 === $i ) : ?>
-							<article class="opinion-lead">
-								<a class="opinion-lead__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
-									<?php angbantayog_post_thumb( get_the_ID(), 'angbantayog-wide', 0, '' ); ?>
-								</a>
-								<div class="opinion-lead__body">
-									<p class="tag-row">
-										<?php foreach ( angbantayog_badge_labels( get_the_ID() ) as $label ) : ?>
-											<span class="tag tag--solid"><?php echo esc_html( $label ); ?></span>
-										<?php endforeach; ?>
-									</p>
-									<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-									<p class="byline"><?php echo esc_html( get_the_author() ); ?> &middot; <?php echo esc_html( get_the_date() ); ?></p>
-								</div>
-							</article>
-						<?php else : ?>
-							<article class="kolum-card">
-								<a class="kolum-card__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
-									<?php angbantayog_post_thumb( get_the_ID(), 'angbantayog-wide', 0, '' ); ?>
-									<blockquote class="kolum-card__pull"><?php echo esc_html( wp_trim_words( get_the_excerpt(), 24 ) ); ?></blockquote>
-								</a>
-								<div class="kolum-card__body">
-									<p class="eyebrow"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></p>
-									<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-									<p class="byline"><?php echo esc_html( get_the_author() ); ?> &middot; <?php echo esc_html( get_the_date() ); ?></p>
-								</div>
-							</article>
-						<?php endif; ?>
-					<?php $i++; endwhile; wp_reset_postdata(); else : ?>
-						<p class="empty"><?php esc_html_e( 'Wala pang opinyon na nailathala.', 'ang-bantayog' ); ?></p>
-					<?php endif; ?>
+					<?php
+					angbantayog_kolum_slider(
+						$opinyon,
+						__( 'Wala pang opinyon na nailathala.', 'ang-bantayog' )
+					);
+					?>
 				</div>
 
 				<div class="kolum" id="lathalain">
@@ -360,20 +334,12 @@ if ( ! $nakaligtaan->have_posts() ) {
 						<h2><?php esc_html_e( 'Lathalain', 'ang-bantayog' ); ?></h2>
 						<a class="band-more" href="<?php echo esc_url( angbantayog_section_url( 'lathalain' ) ); ?>"><?php esc_html_e( 'Lahat', 'ang-bantayog' ); ?></a>
 					</div>
-					<?php if ( $lathalain->have_posts() ) : $i = 1; while ( $lathalain->have_posts() ) : $lathalain->the_post(); ?>
-						<article class="list-item">
-							<a class="list-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
-								<?php angbantayog_post_thumb( get_the_ID(), 'angbantayog-wide', $i, '' ); ?>
-							</a>
-							<div class="list-item__body">
-								<p class="eyebrow"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></p>
-								<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-								<p class="byline"><?php echo esc_html( get_the_author() ); ?> &middot; <?php echo esc_html( get_the_date() ); ?></p>
-							</div>
-						</article>
-					<?php $i++; endwhile; wp_reset_postdata(); else : ?>
-						<p class="empty"><?php esc_html_e( 'Wala pang lathalain na nailathala.', 'ang-bantayog' ); ?></p>
-					<?php endif; ?>
+					<?php
+					angbantayog_kolum_slider(
+						$lathalain,
+						__( 'Wala pang lathalain na nailathala.', 'ang-bantayog' )
+					);
+					?>
 				</div>
 
 			</section>
