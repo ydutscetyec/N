@@ -497,74 +497,8 @@ if ( ! $nakaligtaan->have_posts() ) {
 				<div class="rail-block currency-exchange">
 					<h3 class="rail-block__title" style="margin-bottom: 15px;">💱 Currency Exchange</h3>
 					
-					<style>
-						.currency-exchange {
-							width: 100%;
-							padding: 20px;
-							background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%) !important;
-							border-radius: 12px;
-							box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-							font-family: inherit;
-							color: #333 !important;
-							box-sizing: border-box;
-							margin-top: 20px;
-						}
-						.currency-exchange * { box-sizing: border-box; }
-						.exchange-grid { display: flex; flex-direction: column; gap: 12px; }
-						.input-group { display: flex; flex-direction: column; }
-						.input-group label { font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: #555 !important; }
-						.input-group input, .input-group select {
-							padding: 10px; border: 1px solid #ddd !important; border-radius: 6px;
-							font-size: 0.95rem; background: white !important; color: #333 !important; width: 100%;
-						}
-						.input-group input:focus, .input-group select:focus { outline: none; border-color: #003366 !important; }
-						.convert-btn {
-							padding: 12px; background: #003366 !important; color: white !important; border: none;
-							border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer;
-							transition: background 0.3s; width: 100%;
-						}
-						.convert-btn:hover { background: #004080 !important; }
-						.result-display {
-							text-align: center; margin-top: 15px; padding: 12px; background: white !important;
-							border-radius: 8px; border: 1px dashed #003366 !important; min-height: 50px;
-							display: flex; flex-direction: column; justify-content: center; color: #333 !important;
-						}
-						.result-amount { font-size: 1.4rem; font-weight: bold; color: #003366 !important; }
-						.result-rate { font-size: 0.75rem; color: #666 !important; margin-top: 4px; }
-						.update-info { text-align: center; font-size: 0.7rem; color: #888 !important; margin-top: 10px; margin-bottom: 0; }
-						.loading { color: #888 !important; font-style: italic; font-size: 0.9rem; }
-
-						/* DARK MODE STYLES */
-						body.dark-mode .currency-exchange,
-						body.theme-dark .currency-exchange,
-						html[data-theme="dark"] .currency-exchange {
-							background: linear-gradient(135deg, #2c3e50 0%, #1a252f 100%) !important;
-							color: #f0f0f0 !important; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-						}
-						body.dark-mode .currency-exchange .input-group label,
-						body.theme-dark .currency-exchange .input-group label,
-						html[data-theme="dark"] .currency-exchange .input-group label { color: #bdc3c7 !important; }
-						body.dark-mode .currency-exchange .input-group input,
-						body.dark-mode .currency-exchange .input-group select,
-						html[data-theme="dark"] .currency-exchange .input-group input,
-						html[data-theme="dark"] .currency-exchange .input-group select {
-							background: #34495e !important; border: 1px solid #4a6278 !important; color: #f0f0f0 !important;
-						}
-						body.dark-mode .currency-exchange .result-display,
-						body.theme-dark .currency-exchange .result-display,
-						html[data-theme="dark"] .currency-exchange .result-display {
-							background: #34495e !important; border: 1px dashed #3498db !important; color: #f0f0f0 !important;
-						}
-						body.dark-mode .currency-exchange .result-amount,
-						body.theme-dark .currency-exchange .result-amount,
-						html[data-theme="dark"] .currency-exchange .result-amount { color: #3498db !important; }
-						body.dark-mode .currency-exchange .convert-btn,
-						body.theme-dark .currency-exchange .convert-btn,
-						html[data-theme="dark"] .currency-exchange .convert-btn { background: #2980b9 !important; }
-						body.dark-mode .currency-exchange .update-info,
-						body.theme-dark .currency-exchange .update-info,
-						html[data-theme="dark"] .currency-exchange .update-info { color: #95a5a6 !important; }
-					</style>
+					<?php /* Styling lives in style.css section 27, built from the theme
+					   variables so dark mode and the per-section accent come free. */ ?>
 
 					<div class="exchange-grid">
 						<div class="input-group">

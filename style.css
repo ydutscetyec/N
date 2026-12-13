@@ -1027,3 +1027,88 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 @media (max-width: 560px) {
   .back-to-top { right: 14px; bottom: 98px; width: 34px; height: 34px; }
 }
+
+/* ==========================================================================
+   27. Currency exchange widget
+   ========================================================================== */
+/* This shipped with its own inline <style> in front-page.php: a blue-grey
+   gradient card, navy #003366 accents, and a dark-mode block keyed on
+   body.dark-mode / body.theme-dark -- selectors this theme never sets, so
+   that half never ran. Every rule carried !important, which is how it
+   overrode the .rail-block card it already sits inside.
+
+   The container is left alone here: .rail-block already gives it the right
+   surface, border, radius and padding. The controls below use the theme
+   variables, so dark mode falls out of [data-theme="dark"] for free and the
+   per-section --accent remap applies on category pages too. */
+
+.currency-exchange .exchange-grid { display: flex; flex-direction: column; gap: 12px; }
+.currency-exchange .input-group { display: flex; flex-direction: column; }
+
+.currency-exchange .input-group label {
+  margin-bottom: 5px;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--ink-soft);
+}
+
+.currency-exchange .input-group input,
+.currency-exchange .input-group select {
+  width: 100%;
+  padding: 10px;
+  font-family: var(--body);
+  font-size: .95rem;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: border-color .2s ease;
+}
+.currency-exchange .input-group input:focus,
+.currency-exchange .input-group select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.currency-exchange .convert-btn {
+  width: 100%;
+  padding: 12px;
+  font-family: var(--nav);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: opacity .2s ease;
+}
+.currency-exchange .convert-btn:hover { opacity: .88; }
+.currency-exchange .convert-btn:focus-visible { outline: 2px solid var(--rule); outline-offset: 2px; }
+
+.currency-exchange .result-display {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 50px;
+  margin-top: 14px;
+  padding: 12px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+}
+.currency-exchange .result-amount {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--accent);
+}
+.currency-exchange .result-rate { margin-top: 4px; font-size: .75rem; color: var(--ink-soft); }
+.currency-exchange .update-info { margin: 10px 0 0; text-align: center; font-size: .7rem; color: var(--ink-soft); }
+.currency-exchange .loading { font-size: .9rem; font-style: italic; color: var(--ink-soft); }
