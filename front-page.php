@@ -170,7 +170,7 @@ if ( ! $nakaligtaan->have_posts() ) {
 					<button class="slider-btn" data-slider="lead" data-dir="next" aria-label="<?php esc_attr_e( 'Susunod na kuwento', 'ang-bantayog' ); ?>">&#8250;</button>
 				</div>
 			</div>
-			<div class="slider" data-slider-track="lead">
+			<div class="slider" data-slider-track="lead" data-autoplay="6000">
 				<?php if ( $lead->have_posts() ) : $i = 0; while ( $lead->have_posts() ) : $lead->the_post(); ?>
 					<article class="hero-card slide<?php echo 0 === $i ? ' is-active' : ''; ?>">
 						<a class="hero-card__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">

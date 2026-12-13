@@ -968,7 +968,9 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   transform: translateY(0);
 }
 
-.nav__menu .sub-menu li { display: block; }
+/* Only for menus built in Appearance > Menus, whose .sub-menu is the panel
+   itself. Unscoped, this is (0,2,1) and was beating the grid on .nav-group. */
+.nav__menu > li > .sub-menu li { display: block; }
 
 .nav__menu .sub-menu a {
   display: block;
@@ -1150,28 +1152,17 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 
 /* Nested in .nav-panel this is a plain row, not the bar itself, so the
    absolute positioning and hidden state from the rule above are undone. */
-/* Sections that have sub-sections put them in their own column on the left,
-   with the news filling the rest. Sections without any just get the news
-   across the full width. */
-.nav-panel--split {
-  display: grid;
-  grid-template-columns: minmax(136px, auto) minmax(0, 1fr);
-  gap: 0 36px;
-  align-items: stretch;
-}
-
+/* A section with sub-sections gets one row per sub-section: its name in a
+   column on the left, its own stories to the right. Sections without any
+   run the stories across the full width instead. */
 .nav-panel .sub-menu {
   position: static;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  display: block;
   margin: 0;
-  padding: 0 32px 0 0;
+  padding: 0;
   list-style: none;
   background: none;
   border: 0;
-  border-right: 1px solid var(--line);
   box-shadow: none;
   opacity: 1;
   visibility: visible;
@@ -1179,6 +1170,37 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   transform: none;
 }
 .nav-panel .sub-menu::before { content: none; }
+
+.nav__menu .nav-panel .nav-group {
+  display: grid;
+  grid-template-columns: minmax(130px, 168px) minmax(0, 1fr);
+  gap: 0 36px;
+  align-items: start;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.nav__menu .nav-panel .nav-group:first-child { padding-top: 0; border-top: 0; }
+.nav__menu .nav-panel .nav-group:last-child { padding-bottom: 0; }
+
+/* Two stacked rows of full-height 16:9 images would run past the bottom of
+   a laptop screen, so inside a grouped panel the images are capped. Still
+   far larger than the 58px thumbnails these started as. */
+.nav-panel .nav-group .nav-post__media { max-height: 132px; }
+.nav-panel .nav-group .nav-post__title { font-size: .92rem; margin-top: 8px; }
+
+.nav-group__empty {
+  margin: 0;
+  font-size: .82rem;
+  color: var(--ink-soft);
+}
+
+/* However many rows a section ends up with, the panel must never grow past
+   the window. */
+.nav-panel {
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
 .nav-panel__posts {
   display: grid;
@@ -1234,7 +1256,7 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 
 @media (max-width: 1080px) {
   .nav-panel__posts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .nav-panel--split { grid-template-columns: minmax(120px, auto) minmax(0, 1fr); gap: 0 24px; }
+  .nav-panel .nav-group { grid-template-columns: minmax(112px, 140px) minmax(0, 1fr); gap: 0 22px; }
 }
 
 @media (max-width: 860px) {
@@ -1254,8 +1276,9 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
     box-shadow: none;
   }
   .nav-panel::before { content: none; }
-  .nav-panel--split { display: block; }
-  .nav-panel .sub-menu { margin-bottom: 0; padding-right: 0; border-right: 0; }
+  .nav-panel { max-height: none; overflow: visible; }
+  .nav-panel .nav-group { display: block; padding: 0; border-top: 0; }
+  .nav-panel .nav-group__empty { display: none; }
   /* The thumbnails are a desktop affordance; the burger menu is for getting
      somewhere, not browsing. */
   .nav-panel__posts { display: none; }

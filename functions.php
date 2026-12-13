@@ -397,6 +397,33 @@ function angbantayog_nav_panel_posts( $slug, $limit = 3 ) {
 }
 
 /**
+ * One card in a nav panel.
+ *
+ * The image URL goes in data-nav-src rather than src; script.js swaps it in
+ * on first hover. The panels are in the DOM on every page, so eager images
+ * would be downloaded for a menu most readers never open.
+ */
+function angbantayog_nav_post_card( $entry ) {
+	$media = '';
+
+	if ( ! empty( $entry['img'] ) ) {
+		$media = sprintf(
+			'<img data-nav-src="%s" width="%d" height="%d" alt="" decoding="async">',
+			esc_url( $entry['img']['url'] ),
+			(int) $entry['img']['w'],
+			(int) $entry['img']['h']
+		);
+	}
+
+	return sprintf(
+		'<a class="nav-post" href="%s"><span class="nav-post__media">%s</span><span class="nav-post__title">%s</span></a>',
+		esc_url( $entry['url'] ),
+		$media,
+		esc_html( $entry['title'] )
+	);
+}
+
+/**
  * Rebuild the panels when the posts behind them change.
  */
 function angbantayog_flush_nav_panels() {
@@ -431,9 +458,28 @@ function angbantayog_fallback_menu() {
 
 	foreach ( $links as $link ) {
 		$children    = angbantayog_nav_children( $link['slug'] );
-		$panel_posts = angbantayog_nav_panel_posts( $link['slug'] );
-		$has_panel   = $children || $panel_posts;
-		$classes     = array();
+		$groups      = array();
+		$panel_posts = array();
+
+		if ( $children ) {
+			// A section with sub-sections shows a row per sub-section rather
+			// than one shared set, so Editoryal and Kolum each have their own
+			// stories. The parent is not queried in this case; its own posts
+			// would largely repeat the children's.
+			foreach ( $children as $child_slug => $child_label ) {
+				$groups[] = array(
+					'label'   => $child_label,
+					'url'     => angbantayog_section_url( $child_slug ),
+					'current' => angbantayog_is_section_current( $child_slug ),
+					'posts'   => angbantayog_nav_panel_posts( $child_slug ),
+				);
+			}
+		} else {
+			$panel_posts = angbantayog_nav_panel_posts( $link['slug'] );
+		}
+
+		$has_panel = $groups || $panel_posts;
+		$classes   = array();
 
 		if ( angbantayog_is_section_current( $link['slug'] ) ) {
 			$classes[] = 'active';
@@ -450,41 +496,38 @@ function angbantayog_fallback_menu() {
 		);
 
 		if ( $has_panel ) {
-			printf( '<div class="nav-panel%s">', $children ? ' nav-panel--split' : '' );
+			printf( '<div class="nav-panel%s">', $groups ? ' nav-panel--split' : '' );
 
-			if ( $children ) {
+			if ( $groups ) {
 				echo '<ul class="sub-menu">';
-				foreach ( $children as $child_slug => $child_label ) {
+				foreach ( $groups as $group ) {
+					printf( '<li class="nav-group%s">', $group['current'] ? ' active' : '' );
 					printf(
-						'<li class="%s"><a href="%s">%s</a></li>',
-						esc_attr( angbantayog_is_section_current( $child_slug ) ? 'active' : '' ),
-						esc_url( angbantayog_section_url( $child_slug ) ),
-						esc_html( $child_label )
+						'<a href="%s">%s</a>',
+						esc_url( $group['url'] ),
+						esc_html( $group['label'] )
 					);
-				}
-				echo '</ul>';
-			}
 
-			if ( $panel_posts ) {
-				echo '<div class="nav-panel__posts">';
-				foreach ( $panel_posts as $entry ) {
-					if ( ! empty( $entry['img'] ) ) {
-						$media = sprintf(
-							'<img data-nav-src="%s" width="%d" height="%d" alt="" decoding="async">',
-							esc_url( $entry['img']['url'] ),
-							(int) $entry['img']['w'],
-							(int) $entry['img']['h']
-						);
+					if ( $group['posts'] ) {
+						echo '<div class="nav-panel__posts">';
+						foreach ( $group['posts'] as $entry ) {
+							echo angbantayog_nav_post_card( $entry ); // phpcs:ignore WordPress.Security.EscapeOutput
+						}
+						echo '</div>';
 					} else {
-						$media = '';
+						printf(
+							'<p class="nav-group__empty">%s</p>',
+							esc_html__( 'Wala pang nailathala dito.', 'ang-bantayog' )
+						);
 					}
 
-					printf(
-						'<a class="nav-post" href="%s"><span class="nav-post__media">%s</span><span class="nav-post__title">%s</span></a>',
-						esc_url( $entry['url'] ),
-						$media,
-						esc_html( $entry['title'] )
-					);
+					echo '</li>';
+				}
+				echo '</ul>';
+			} elseif ( $panel_posts ) {
+				echo '<div class="nav-panel__posts">';
+				foreach ( $panel_posts as $entry ) {
+					echo angbantayog_nav_post_card( $entry ); // phpcs:ignore WordPress.Security.EscapeOutput
 				}
 				echo '</div>';
 			}

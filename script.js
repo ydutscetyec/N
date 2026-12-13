@@ -53,19 +53,81 @@
     }
 
     /* ---------- Sliders --------------------------------------------------- */
+    /* A track advances on its own when it carries data-autoplay="<ms>".
+       Only the lead slider does at the moment; add the attribute to any
+       other track to opt it in. */
+    var autoTimers = {};
+    var reduceMotion = window.matchMedia
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function sliderGo(name, step) {
+      var wrap = document.querySelector('[data-slider-track="' + name + '"]');
+      if (!wrap) return;
+      var slides = Array.prototype.slice.call(wrap.querySelectorAll('.slide'));
+      if (slides.length < 2) return;
+      var current = slides.findIndex(function (s) { return s.classList.contains('is-active'); });
+      if (current < 0) current = 0;
+      var next = (current + step + slides.length) % slides.length;
+      slides[current].classList.remove('is-active');
+      slides[next].classList.add('is-active');
+    }
+
+    function stopAuto(name) {
+      if (autoTimers[name]) {
+        clearInterval(autoTimers[name]);
+        autoTimers[name] = null;
+      }
+    }
+
+    function startAuto(track) {
+      var name  = track.getAttribute('data-slider-track');
+      var delay = parseInt(track.getAttribute('data-autoplay'), 10);
+      // Honour the reader's motion preference, and never set a runaway timer.
+      if (reduceMotion || !delay || delay < 1000) return;
+      if (track.querySelectorAll('.slide').length < 2) return;
+      stopAuto(name);
+      autoTimers[name] = setInterval(function () { sliderGo(name, 1); }, delay);
+    }
+
     document.querySelectorAll('.slider-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var name = btn.getAttribute('data-slider');
-        var wrap = document.querySelector('[data-slider-track="' + name + '"]');
-        if (!wrap) return;
-        var slides = Array.prototype.slice.call(wrap.querySelectorAll('.slide'));
-        if (slides.length < 2) return;
-        var current = slides.findIndex(function (s) { return s.classList.contains('is-active'); });
-        if (current < 0) current = 0;
-        var step = btn.getAttribute('data-dir') === 'prev' ? -1 : 1;
-        var next = (current + step + slides.length) % slides.length;
-        slides[current].classList.remove('is-active');
-        slides[next].classList.add('is-active');
+        sliderGo(name, btn.getAttribute('data-dir') === 'prev' ? -1 : 1);
+        // Give the reader the full interval again after a manual move,
+        // rather than yanking the slide away a moment later.
+        var track = document.querySelector('[data-slider-track="' + name + '"]');
+        if (track && track.hasAttribute('data-autoplay')) { startAuto(track); }
+      });
+    });
+
+    document.querySelectorAll('[data-slider-track][data-autoplay]').forEach(function (track) {
+      var name = track.getAttribute('data-slider-track');
+
+      track.addEventListener('pointerenter', function () { stopAuto(name); });
+      track.addEventListener('pointerleave', function () { startAuto(track); });
+      track.addEventListener('focusin', function () { stopAuto(name); });
+      track.addEventListener('focusout', function () { startAuto(track); });
+
+      // Don't cycle a slider nobody can see.
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) { startAuto(track); } else { stopAuto(name); }
+          });
+        }, { threshold: 0 }).observe(track);
+      } else {
+        startAuto(track);
+      }
+    });
+
+    // Or while the tab is in the background.
+    document.addEventListener('visibilitychange', function () {
+      document.querySelectorAll('[data-slider-track][data-autoplay]').forEach(function (track) {
+        if (document.hidden) {
+          stopAuto(track.getAttribute('data-slider-track'));
+        } else {
+          startAuto(track);
+        }
       });
     });
 
@@ -177,7 +239,10 @@ document.addEventListener("DOMContentLoaded", function () {
     // in their own right, so a section faded in while its children faded in
     // separately, at different speeds.
     var elementsToReveal = document.querySelectorAll(
-        'article.hero-card, article.pick-card, article.card, article.list-item, ' +
+        // :not(.slide) -- slides are display:none until active and have
+        // their own fade-in, so letting the reveal observer hold them at
+        // opacity 0 would blank the hero each time the slider advances.
+        'article.hero-card:not(.slide), article.pick-card, article.card, article.list-item, ' +
         'article.kolum-card, article.lente-card, article.opinion-lead, article.side-item, ' +
         'main h2, main h3, .article-content p, .entry-content p'
     );
