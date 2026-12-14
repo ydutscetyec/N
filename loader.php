@@ -53,9 +53,9 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   inset: 0;
   z-index: 1;
   background: radial-gradient(circle at 50% 42%,
-    #a81825 0%,
+    #8a4fc0 0%,
     var(--brand-deep, #4a2368) 52%,
-    #39090f 100%);
+    #1a0d28 100%);
 }
 
 /* Layout */
@@ -108,15 +108,15 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
      near-black backdrop and all but disappeared against maroon. The sweep
      adds shine on top rather than being the only thing that reveals the
      word. */
-  color: rgba(246, 244, 242, .34);
+  color: rgba(247, 245, 250, .34);
 
   background: linear-gradient(
     120deg,
-    rgba(246, 244, 242, .34) 0%,
-    rgba(246, 244, 242, .34) 35%,
+    rgba(247, 245, 250, .34) 0%,
+    rgba(247, 245, 250, .34) 35%,
     #fff6e0 50%,              /* warm highlight, not clinical white */
-    rgba(246, 244, 242, .34) 65%,
-    rgba(246, 244, 242, .34) 100%
+    rgba(247, 245, 250, .34) 65%,
+    rgba(247, 245, 250, .34) 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
@@ -158,7 +158,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   width: min(250px, 50vw);
   height: 2px;
   margin: 20px auto 0;
-  background: rgba(246, 244, 242, .16);
+  background: rgba(247, 245, 250, .16);
   border-radius: 999px;
   overflow: hidden;
   opacity: 0;
@@ -189,7 +189,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   border-radius: 999px;
   border: 1px solid rgba(162, 115, 204, .38);
   background: rgba(57, 9, 15, .55);
-  color: rgba(246, 244, 242, .75);
+  color: rgba(247, 245, 250, .75);
   font-family: var(--nav, "Archivo", "Segoe UI", system-ui, sans-serif);
   font-size: .6rem;
   font-weight: 700;

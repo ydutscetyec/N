@@ -55,7 +55,7 @@ $ab_intro_poster = get_template_directory_uri() . '/assets/intro-poster.jpg';
 	z-index: 2;
 	padding: 8px 18px;
 	border-radius: 999px;
-	border: 1px solid rgba(200, 148, 52, .3);
+	border: 1px solid rgba(162, 115, 204, .3);
 	background: rgba(0, 0, 0, .5);
 	color: rgba(255, 255, 255, .6);
 	font-family: "Inter", "Segoe UI", sans-serif;
@@ -68,7 +68,7 @@ $ab_intro_poster = get_template_directory_uri() . '/assets/intro-poster.jpg';
 	transition: all .3s ease;
 }
 .ab-intro__skip:hover {
-	background: rgba(200, 148, 52, .2);
+	background: rgba(162, 115, 204, .2);
 	color: #fff;
 	border-color: #9b6fc4;
 }
