@@ -48,6 +48,7 @@
            stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
         <path d="M12 19V5M6 11l6-6 6 6"/>
       </svg>
+      <span class="fab__label" aria-hidden="true"><?php esc_html_e( 'Bumalik sa itaas', 'ang-bantayog' ); ?></span>
     </button>
 
     <a class="fab" href="<?php echo esc_url( angbantayog_about_url() ); ?>"
@@ -57,6 +58,7 @@
         <circle cx="12" cy="8.2" r="3.6"/>
         <path d="M4.8 20c.6-3.8 3.6-6 7.2-6s6.6 2.2 7.2 6"/>
       </svg>
+      <span class="fab__label" aria-hidden="true"><?php esc_html_e( 'Tungkol sa amin', 'ang-bantayog' ); ?></span>
     </a>
 
     <?php get_template_part( 'bg-music' ); ?>
@@ -68,6 +70,7 @@
         <circle cx="10.8" cy="10.8" r="6.2"/>
         <path d="M15.4 15.4L20 20"/>
       </svg>
+      <span class="fab__label" aria-hidden="true"><?php esc_html_e( 'Maghanap', 'ang-bantayog' ); ?></span>
     </button>
 
     <button type="button" class="fab theme-toggle" id="themeToggle"
@@ -81,6 +84,9 @@
            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
         <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/>
       </svg>
+      <?php /* The label names what the click will do, not the mode you are in. */ ?>
+      <span class="fab__label fab__label--to-dark" aria-hidden="true"><?php esc_html_e( 'Dark mode', 'ang-bantayog' ); ?></span>
+      <span class="fab__label fab__label--to-light" aria-hidden="true"><?php esc_html_e( 'Light mode', 'ang-bantayog' ); ?></span>
     </button>
 
 

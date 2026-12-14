@@ -1804,7 +1804,11 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 .fab-rail .fab,
 .fab-rail .ab-bgm,
 .fab-rail .theme-toggle {
-  position: static;
+  /* relative, not static: the slide-out label is positioned against its
+     own button, and static would send it to .fab-rail instead, stacking
+     every label in the same spot. inset:auto still clears the right and
+     bottom offsets these buttons carried when they were fixed. */
+  position: relative;
   inset: auto;
   display: grid;
   place-items: center;
@@ -1886,4 +1890,73 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   .fab-rail .fab,
   .fab-rail .ab-bgm,
   .fab-rail .theme-toggle { transition: none; }
+}
+
+/* -------------------------------------------------------------------------
+   35. FLOATING RAIL LABELS
+   -------------------------------------------------------------------------
+   A name slides out to the left of each button, since five circles of
+   line art say very little on their own. Hidden until hover or keyboard
+   focus so the rail stays quiet while reading.
+
+   aria-hidden on every label: each button already carries an aria-label,
+   which is its accessible name, so announcing the visible text as well
+   would just say everything twice.
+   ------------------------------------------------------------------------- */
+
+.fab-rail .fab__label {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: 0 4px 16px rgba(18, 18, 18, .10);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 1;
+  white-space: nowrap;
+  /* Never eats a click meant for the button it belongs to. */
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(8px, -50%);
+  transition: opacity .22s ease, transform .22s ease;
+}
+
+.fab-rail .fab:hover .fab__label,
+.fab-rail .ab-bgm:hover .fab__label,
+.fab-rail .theme-toggle:hover .fab__label,
+.fab-rail .fab:focus-visible .fab__label,
+.fab-rail .ab-bgm:focus-visible .fab__label,
+.fab-rail .theme-toggle:focus-visible .fab__label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* The button itself turns maroon on hover; the label keeps the resting
+   colours so it reads as a name rather than part of the button. */
+.fab-rail .fab:hover .fab__label,
+.fab-rail .ab-bgm:hover .fab__label,
+.fab-rail .theme-toggle:hover .fab__label {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* Says what the click does, not which mode is on. */
+.fab-rail .theme-toggle .fab__label--to-light { display: none; }
+[data-theme="dark"] .fab-rail .theme-toggle .fab__label--to-dark { display: none; }
+[data-theme="dark"] .fab-rail .theme-toggle .fab__label--to-light { display: block; }
+
+@media (max-width: 860px) {
+  /* No hover to reveal them on a touch screen, and at this width a pill
+     sliding out of a 44px button is most of the screen. */
+  .fab-rail .fab__label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab-rail .fab__label { transition: opacity .22s ease; transform: translate(0, -50%); }
 }

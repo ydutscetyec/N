@@ -40,6 +40,7 @@ $ab_bgm_src = get_template_directory_uri() . '/assets/tacurong-city-hymn.mp3';
 		</svg>
 	</span>
 	<span class="screen-reader-text"><?php esc_html_e( 'Musika', 'ang-bantayog' ); ?></span>
+	<span class="fab__label" aria-hidden="true"><?php esc_html_e( 'Musika', 'ang-bantayog' ); ?></span>
 </button>
 
 <style id="ab-bgm-css">
