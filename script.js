@@ -447,6 +447,13 @@ document.addEventListener("DOMContentLoaded", function () {
    one position past the end before snapping silently back to the start,
    which is what makes the loop look endless rather than rewinding.
 
+   Hover pauses every slider except that row. The others are one panel
+   filling their box, so a pointer resting on them means the reader is
+   looking at that panel. Mga Nakaligtaan is a full-width band near the
+   foot of the page: scrolling down to watch it leaves the cursor on it
+   by accident, and the row then sits there looking broken. It keeps its
+   other pauses -- off-screen, background tab, keyboard focus.
+
    The lead and isports markup has slides as direct children of .slider,
    so the track is wrapped in here rather than in the template. The CSS
    keeps the old show-and-hide as the pre-script state and only switches
@@ -473,8 +480,9 @@ document.addEventListener("DOMContentLoaded", function () {
    * once the pointer moved away; :focus-visible is false for a plain
    * click and true when the reader tabbed in.
    */
-  function autoplay(root, tick, delay, enabled) {
+  function autoplay(root, tick, delay, enabled, hoverPauses) {
     var timer = null, pointerIn = false, focusIn = false;
+    if (hoverPauses === undefined) { hoverPauses = true; }
 
     function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
@@ -485,8 +493,10 @@ document.addEventListener("DOMContentLoaded", function () {
       timer = setInterval(tick, delay);
     }
 
-    root.addEventListener('pointerenter', function () { pointerIn = true;  stop();  });
-    root.addEventListener('pointerleave', function () { pointerIn = false; start(); });
+    if (hoverPauses) {
+      root.addEventListener('pointerenter', function () { pointerIn = true;  stop();  });
+      root.addEventListener('pointerleave', function () { pointerIn = false; start(); });
+    }
     root.addEventListener('focusin', function () {
       try { focusIn = !! root.querySelector(':focus-visible'); } catch (e) { focusIn = false; }
       if (focusIn) { stop(); }
@@ -604,7 +614,8 @@ document.addEventListener("DOMContentLoaded", function () {
       guard = setTimeout(settle, 1200);
     }
 
-    player = autoplay(root, advance, delay, stops > 1);
+    // false: see the note at the top of this file.
+    player = autoplay(root, advance, delay, stops > 1, false);
 
     Array.prototype.forEach.call(dots, function (dot, position) {
       dot.addEventListener('click', function () { go(position); player.start(); });
