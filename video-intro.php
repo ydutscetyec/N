@@ -31,7 +31,7 @@ $ab_intro_poster = get_template_directory_uri() . '/assets/intro-poster.jpg';
 	position: fixed;
 	inset: 0;
 	z-index: 100000;            /* above .ab-load (99999) */
-	background: #661222;
+	background: #4a2368;
 	overflow: hidden;
 	transition: opacity .55s ease, visibility .55s ease;
 }
@@ -46,7 +46,7 @@ $ab_intro_poster = get_template_directory_uri() . '/assets/intro-poster.jpg';
 	width: 100%;
 	height: 100%;
 	object-fit: cover;          /* fills any aspect ratio, crops rather than letterboxes */
-	background: #661222;
+	background: #4a2368;
 }
 .ab-intro__skip {
 	position: absolute;
@@ -70,7 +70,7 @@ $ab_intro_poster = get_template_directory_uri() . '/assets/intro-poster.jpg';
 .ab-intro__skip:hover {
 	background: rgba(200, 148, 52, .2);
 	color: #fff;
-	border-color: #c89434;
+	border-color: #9b6fc4;
 }
 .admin-bar .ab-intro__skip { top: 52px; }
 

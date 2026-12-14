@@ -56,7 +56,7 @@ $ab_bgm_src = get_template_directory_uri() . '/assets/tacurong-city-hymn.mp3';
 	place-items: center;
 	border: 1px solid var(--line, rgba(0, 0, 0, .12));
 	border-radius: 50%;
-	background: #f6f4f2;
+	background: #f7f5fa;
 	color: #6a6460;
 	box-shadow: var(--shadow, 0 2px 10px rgba(0, 0, 0, .12));
 	cursor: pointer;
@@ -66,15 +66,15 @@ $ab_bgm_src = get_template_directory_uri() . '/assets/tacurong-city-hymn.mp3';
 	transition: color .25s ease, background-color .35s ease, transform .2s ease,
 	            opacity .3s ease, visibility .3s ease;
 }
-[data-theme="dark"] .ab-bgm { background: #1b1211; color: #a39a94; }
+[data-theme="dark"] .ab-bgm { background: #191522; color: #a39ab0; }
 
 .ab-bgm:hover { transform: translateY(-2px); }
-.ab-bgm:focus-visible { outline: 2px solid #c89434; outline-offset: 3px; }
+.ab-bgm:focus-visible { outline: 2px solid #9b6fc4; outline-offset: 3px; }
 
 /* Off: muted horn with a cross. On: horn with sound waves, in brand gold. */
 .ab-bgm .ab-bgm__waves { opacity: 0; }
 .ab-bgm .ab-bgm__cross { opacity: 1; }
-.ab-bgm.is-on { color: #c89434; }
+.ab-bgm.is-on { color: #9b6fc4; }
 .ab-bgm.is-on .ab-bgm__waves { opacity: 1; }
 .ab-bgm.is-on .ab-bgm__cross { opacity: 0; }
 

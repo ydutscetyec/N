@@ -2,8 +2,8 @@
 /**
  * Ang Bantayog — light sweep loader
  *
- * Colours come from the brand variables in style.css. --teal, --teal-deep,
- * --aqua and --aqua-lit are NOT remapped by [data-theme="dark"], so the
+ * Colours come from the brand variables in style.css. --brand, --brand-deep,
+ * --lilac and --lilac-lit are NOT remapped by [data-theme="dark"], so the
  * splash looks the same in light and dark mode, which is what you want for
  * a masthead. Every var carries a literal fallback: if style.css is slow or
  * missing, a transparent full-screen overlay would be worse than a wrong
@@ -39,7 +39,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: var(--teal-deep, #661222);
+  background: var(--brand-deep, #4a2368);
   overflow: hidden;
   transition: opacity .45s ease, visibility .45s ease;
 }
@@ -54,7 +54,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   z-index: 1;
   background: radial-gradient(circle at 50% 42%,
     #a81825 0%,
-    var(--teal-deep, #661222) 52%,
+    var(--brand-deep, #4a2368) 52%,
     #39090f 100%);
 }
 
@@ -85,7 +85,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   font-weight: 700;
   letter-spacing: .8em;
   text-transform: uppercase;
-  color: var(--aqua, #ffc000);
+  color: var(--lilac, #a273cc);
   margin-bottom: 10px;
   opacity: 0;
   animation: fadeUp .4s ease .06s forwards;
@@ -124,21 +124,21 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   background-clip: text;
 
   animation: ab-light-sweep 1.6s infinite ease-in-out;
-  filter: drop-shadow(0 0 20px rgba(255, 192, 0, .12));
+  filter: drop-shadow(0 0 20px rgba(162, 115, 204, .12));
 }
 
-/* Gold glow as the light crosses, picking up --aqua. */
+/* Gold glow as the light crosses, picking up --lilac. */
 @keyframes ab-light-sweep {
   0% {
     background-position: 150% 0;
-    filter: drop-shadow(0 0 0 rgba(255, 192, 0, 0));
+    filter: drop-shadow(0 0 0 rgba(162, 115, 204, 0));
   }
   50% {
-    filter: drop-shadow(0 0 30px rgba(255, 192, 0, .55));
+    filter: drop-shadow(0 0 30px rgba(162, 115, 204, .55));
   }
   100% {
     background-position: -150% 0;
-    filter: drop-shadow(0 0 0 rgba(255, 192, 0, 0));
+    filter: drop-shadow(0 0 0 rgba(162, 115, 204, 0));
   }
 }
 /* ========================================== */
@@ -148,7 +148,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   width: min(300px, 60vw);
   height: 1px;
   margin: 30px auto 0;
-  background: linear-gradient(90deg, transparent, var(--aqua, #ffc000), transparent);
+  background: linear-gradient(90deg, transparent, var(--lilac, #a273cc), transparent);
   opacity: 0;
   animation: fadeUp .4s ease .14s forwards;
 }
@@ -169,9 +169,9 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   display: block;
   height: 100%;
   width: 0%;
-  background: var(--aqua, #ffc000);
+  background: var(--lilac, #a273cc);
   border-radius: 999px;
-  box-shadow: 0 0 10px var(--aqua, #ffc000);
+  box-shadow: 0 0 10px var(--lilac, #a273cc);
 }
 
 @keyframes fadeUp {
@@ -187,7 +187,7 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   z-index: 5;
   padding: 8px 18px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 192, 0, .38);
+  border: 1px solid rgba(162, 115, 204, .38);
   background: rgba(57, 9, 15, .55);
   color: rgba(246, 244, 242, .75);
   font-family: var(--nav, "Archivo", "Segoe UI", system-ui, sans-serif);
@@ -201,11 +201,11 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
 }
 
 .ab-load__skip:hover {
-  background: rgba(255, 192, 0, .18);
+  background: rgba(162, 115, 204, .18);
   color: #fff6e0;
-  border-color: var(--aqua, #ffc000);
+  border-color: var(--lilac, #a273cc);
 }
-.ab-load__skip:focus-visible { outline: 2px solid var(--aqua, #ffc000); outline-offset: 3px; }
+.ab-load__skip:focus-visible { outline: 2px solid var(--lilac, #a273cc); outline-offset: 3px; }
 
 .admin-bar .ab-load__skip { top: 52px; }
 
@@ -221,8 +221,8 @@ html.ab-load-lock, body.ab-load-lock { overflow: hidden; }
   .ab-load__word {
     animation: none;
     background-position: center;
-    color: #f6f4f2;
-    -webkit-text-fill-color: #f6f4f2;
+    color: #f7f5fa;
+    -webkit-text-fill-color: #f7f5fa;
     filter: none;
   }
   .ab-load__kicker, .ab-load__rule, .ab-load__bar { animation: none; opacity: 1; }
