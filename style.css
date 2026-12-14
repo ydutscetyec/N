@@ -108,15 +108,19 @@ a:hover { color: var(--accent); }
    was compensating for a serif's looser fit. */
 h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; line-height: 1.2; margin: 0; letter-spacing: -0.012em; }
 :focus-visible { outline: 3px solid var(--lilac-lit); outline-offset: 2px; border-radius: 0; }
-/* Wider, and bigger with it. 110% puts the root at 17.6px, which every
+/* Wider, and bigger with it. 120% puts the root at 19.2px, which every
    rem-based size follows; the cap goes 1240 -> 1560 so a 1920 screen
    carries 81% of its width as content instead of 65%.
+
+   120 rather than the 110 this started at, because Poppins has a smaller
+   x-height than the serif it replaced -- same nominal size, visibly
+   smaller letters -- so the switch cost some of what 110 had bought.
 
    The gutter above 1200px is deliberate, not slack: the floating rail is
    fixed at the right edge, and at the old 16px gutter a wider container
    ran underneath it. 170px leaves the rail its own lane. Below 1200px the
    gutter stays tight, because there the screen has none to spare. */
-html { font-size: 110%; }
+html { font-size: 120%; }
 
 .container { width: min(1560px, calc(100% - 32px)); margin-inline: auto; }
 
@@ -1778,6 +1782,13 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 340px;
+    /* A ceiling as well as a floor. It still takes the slack the rail has
+       to give, but stops before it becomes a column of its own: past this
+       the drift stops reading as a sidebar and starts competing with the
+       stories. The rail keeps stretching to the row height, so the
+       leftover sits at the foot of the rail where a column ending looks
+       like a column ending. */
+    max-height: 700px;
   }
   /* The stage inside is absolutely positioned, so the viewport's natural
      height is zero and it takes exactly the slack the flex line gives it. */
