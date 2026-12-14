@@ -571,14 +571,11 @@ function angbantayog_fallback_menu() {
 		array( 'slug' => 'multimedia', 'label' => __( 'Multimedia', 'ang-bantayog' ), 'url' => angbantayog_section_url( 'multimedia' ) ),
 	);
 
-	$about = get_page_by_path( 'about' );
-	if ( ! $about ) {
-		$about = get_page_by_path( 'tungkol-sa-amin' );
-	}
+	$about = angbantayog_about_page();
 	$links[] = array(
 		'slug'  => $about ? $about->post_name : 'tungkol-sa-amin',
 		'label' => __( 'Tungkol Sa Amin', 'ang-bantayog' ),
-		'url'   => $about ? get_permalink( $about ) : home_url( '/tungkol-sa-amin/' ),
+		'url'   => angbantayog_about_url(),
 	);
 
 	echo '<ul id="mainMenu" class="nav__menu">';
@@ -1836,4 +1833,25 @@ function angbantayog_nak_pool( $pool ) {
 		$padded[] = $pool[ $i % $total ];
 	}
 	return $padded;
+}
+
+/* -------------------------------------------------------------------------
+   TUNGKOL SA AMIN — shared lookup
+   -------------------------------------------------------------------------
+   The page may have been created under either slug depending on how it was
+   set up, so both are tried. The nav and the floating rail both need this,
+   hence pulling it out of the nav builder.
+   ------------------------------------------------------------------------- */
+
+function angbantayog_about_page() {
+	$about = get_page_by_path( 'about' );
+	if ( ! $about ) {
+		$about = get_page_by_path( 'tungkol-sa-amin' );
+	}
+	return $about;
+}
+
+function angbantayog_about_url() {
+	$about = angbantayog_about_page();
+	return $about ? get_permalink( $about ) : home_url( '/tungkol-sa-amin/' );
 }

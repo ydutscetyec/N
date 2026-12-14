@@ -1770,3 +1770,118 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 @media (prefers-reduced-motion: reduce) {
   .row-slider__track { transition: none; }
 }
+
+/* -------------------------------------------------------------------------
+   34. FLOATING RAIL (profile, music, search, light/dark, back to top)
+   -------------------------------------------------------------------------
+   These controls used to be three separate fixed buttons stacked by hand
+   with hard-coded bottom offsets, each one having to know the height of
+   the one below it. They are one flex column now, so the spacing looks
+   after itself.
+
+   The music and theme buttons keep their original ids and classes so the
+   scripts bound to them still work; these rules are scoped to .fab-rail
+   so they win on specificity over the originals, including the inline
+   block bg-music.php prints after this stylesheet.
+   ------------------------------------------------------------------------- */
+
+.fab-rail {
+  position: fixed;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* bg-music.php prints an <audio> and a <style> into the rail; neither
+   should take up a slot in the column. */
+.fab-rail audio,
+.fab-rail style { display: none; }
+
+.fab-rail .fab,
+.fab-rail .ab-bgm,
+.fab-rail .theme-toggle {
+  position: static;
+  inset: auto;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: 0 4px 16px rgba(18, 18, 18, .10);
+  cursor: pointer;
+  overflow: visible;
+  transition: background-color .25s ease, color .25s ease, transform .25s ease, box-shadow .25s ease;
+}
+
+.fab-rail .fab:hover,
+.fab-rail .ab-bgm:hover,
+.fab-rail .theme-toggle:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(155, 14, 9, .26);
+}
+
+.fab-rail .fab:focus-visible,
+.fab-rail .ab-bgm:focus-visible,
+.fab-rail .theme-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Needs to beat [data-theme="dark"] .ab-bgm from bg-music.php, which is
+   the same specificity but printed later in the document. */
+[data-theme="dark"] .fab-rail .fab,
+[data-theme="dark"] .fab-rail .ab-bgm,
+[data-theme="dark"] .fab-rail .theme-toggle {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* Sun in light, moon in dark. */
+.fab-rail .theme-toggle .fab__moon { display: none; }
+[data-theme="dark"] .fab-rail .theme-toggle .fab__sun { display: none; }
+[data-theme="dark"] .fab-rail .theme-toggle .fab__moon { display: block; }
+
+/* Back to top still only appears once there is something to go back up to.
+   visibility rather than display keeps it out of the column entirely, so
+   the other buttons do not shuffle when it arrives. */
+.fab-rail .back-to-top {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(6px);
+}
+.fab-rail .back-to-top.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.fab-rail .back-to-top.visible:hover { transform: translateY(-2px); }
+
+@media (max-width: 860px) {
+  .fab-rail { right: 10px; gap: 9px; }
+  .fab-rail .fab,
+  .fab-rail .ab-bgm,
+  .fab-rail .theme-toggle { width: 44px; height: 44px; }
+  .fab-rail svg { width: 18px; height: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab-rail .fab,
+  .fab-rail .ab-bgm,
+  .fab-rail .theme-toggle { transition: none; }
+}

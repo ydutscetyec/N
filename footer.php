@@ -36,56 +36,66 @@
     <div class="footer__bottom">&copy; <span id="year"><?php echo esc_html( date_i18n( 'Y' ) ); ?></span> <?php bloginfo( 'name' ); ?>. <?php esc_html_e( 'Lahat ng karapatan ay nakalaan.', 'ang-bantayog' ); ?></div>
   </footer>
 
-  <!-- Floating controls. The toggle's two labels ("Light" / "Dark") come
-       from ::before and ::after in style.css; the span below is the sliding
-       highlight that sits behind whichever one is active. -->
-  <button class="theme-toggle" id="themeToggle"
-          aria-label="<?php esc_attr_e( 'Palitan ang light at dark mode', 'ang-bantayog' ); ?>">
-    <span class="theme-toggle__knob" aria-hidden="true"></span>
-  </button>
+  <!-- Floating rail. The music and theme buttons keep the ids and classes
+       their scripts already bind to; only their look changes, which is why
+       the overrides in style.css are scoped to .fab-rail rather than the
+       buttons being rewritten. -->
+  <nav class="fab-rail" aria-label="<?php esc_attr_e( 'Mga mabilisang kontrol', 'ang-bantayog' ); ?>">
 
-  <button class="back-to-top" id="backToTop"
-          aria-label="<?php esc_attr_e( 'Bumalik sa itaas', 'ang-bantayog' ); ?>">&#8593;</button>
+    <a class="fab" href="<?php echo esc_url( angbantayog_about_url() ); ?>"
+       aria-label="<?php esc_attr_e( 'Tungkol sa amin', 'ang-bantayog' ); ?>">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="8.2" r="3.6"/>
+        <path d="M4.8 20c.6-3.8 3.6-6 7.2-6s6.6 2.2 7.2 6"/>
+      </svg>
+    </a>
 
-  <?php get_template_part( 'bg-music' ); ?>
+    <?php get_template_part( 'bg-music' ); ?>
+
+    <button type="button" class="fab" id="fabSearch"
+            aria-label="<?php esc_attr_e( 'Maghanap', 'ang-bantayog' ); ?>">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+           stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+        <circle cx="10.8" cy="10.8" r="6.2"/>
+        <path d="M15.4 15.4L20 20"/>
+      </svg>
+    </button>
+
+    <button type="button" class="fab theme-toggle" id="themeToggle"
+            aria-label="<?php esc_attr_e( 'Palitan ang light at dark mode', 'ang-bantayog' ); ?>">
+      <svg class="fab__sun" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/>
+      </svg>
+      <svg class="fab__moon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/>
+      </svg>
+    </button>
+
+    <button class="fab back-to-top" id="backToTop"
+            aria-label="<?php esc_attr_e( 'Bumalik sa itaas', 'ang-bantayog' ); ?>">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M12 19V5M6 11l6-6 6 6"/>
+      </svg>
+    </button>
+
+  </nav>
 
   <script>
   (function () {
     var root = document.documentElement;
 
-    /* ---- Theme ----------------------------------------------------------
-       data-theme goes on <html>, because style.css targets
-       [data-theme="dark"] at the root. Setting it on <body> looks correct in
-       devtools but matches none of the rules.
-
-       header.php should also read localStorage before the stylesheet loads,
-       otherwise a dark-mode reader gets a white flash on every page load.
+    /* ---- Theme and back-to-top -----------------------------------------
+       Both used to be wired up again here, on top of the handlers script.js
+       already has. For back-to-top that was merely wasteful; for the theme
+       it was a bug. One click ran both handlers, each flipping the mode
+       from whatever the other had just set, so the theme ended where it
+       started and the button appeared dead. script.js owns both now.
        -------------------------------------------------------------------- */
-    var saved = localStorage.getItem('ab-theme');
-    if (saved === 'dark' || saved === 'light') {
-      root.setAttribute('data-theme', saved);
-    }
-
-    var toggle = document.getElementById('themeToggle');
-    if (toggle) {
-      toggle.addEventListener('click', function () {
-        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        root.setAttribute('data-theme', next);
-        localStorage.setItem('ab-theme', next);
-      });
-    }
-
-    /* ---- Back to top --------------------------------------------------- */
-    var top = document.getElementById('backToTop');
-    if (top) {
-      window.addEventListener('scroll', function () {
-        top.classList.toggle('visible', window.scrollY > 400);
-      }, { passive: true });
-
-      top.addEventListener('click', function () {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-    }
 
     /* ---- Balita tabs --------------------------------------------------- */
     function init() {

@@ -733,3 +733,38 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 })();
+
+/* -------------------------------------------------------------------------
+   Floating rail: search
+   -------------------------------------------------------------------------
+   The rail's search button drives the search box that already lives in the
+   nav, rather than opening a second one. The nav is sticky, so the panel is
+   on screen wherever the reader has scrolled to.
+   ------------------------------------------------------------------------- */
+(function () {
+  'use strict';
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var rail = document.getElementById('fabSearch');
+    var nav  = document.getElementById('searchToggle');
+    if (!rail || !nav) { return; }
+
+    rail.addEventListener('click', function (event) {
+      // script.js closes the panel on any click that reaches document.
+      // nav.click() below stops its own synthetic event, but this real one
+      // would carry on bubbling and shut the panel again immediately.
+      event.stopPropagation();
+
+      var open = nav.getAttribute('aria-expanded') === 'true';
+      if (!open) { nav.click(); }
+
+      // Focus the field rather than the button that opened it; the panel is
+      // revealed by the click above, so this waits a frame for it to exist.
+      requestAnimationFrame(function () {
+        var panel = document.getElementById('searchPanel');
+        var field = panel && panel.querySelector('input[type="search"], input[type="text"]');
+        if (field) { field.focus(); }
+      });
+    });
+  });
+})();
