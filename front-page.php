@@ -387,8 +387,42 @@ $nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) :
 					?>
 				</div>
 
+				<!-- TABS (Napapanahon & Laganap) -->
+				<div class="tabs" id="sideTabs">
+					<div class="tabs__bar" role="tablist">
+						<button class="tabs__btn is-active" role="tab" aria-selected="true" aria-controls="tab-bago" id="btn-bago"><?php esc_html_e( 'Napapanahon', 'ang-bantayog' ); ?></button>
+						<button class="tabs__btn" role="tab" aria-selected="false" aria-controls="tab-laganap" id="btn-laganap"><?php esc_html_e( 'Laganap', 'ang-bantayog' ); ?></button>
+					</div>
+					<div class="tabs__panel is-active" id="tab-bago" role="tabpanel" aria-labelledby="btn-bago">
+						<?php if ( $bago->have_posts() ) : $i = 1; while ( $bago->have_posts() ) : $bago->the_post(); ?>
+							<article class="side-item">
+								<a class="side-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php angbantayog_post_thumb( get_the_ID(), 'thumbnail', $i, '' ); ?></a>
+								<div>
+									<p class="eyebrow"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></p>
+									<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
+								</div>
+							</article>
+						<?php $i++; endwhile; wp_reset_postdata(); else : ?>
+							<p class="empty"><?php esc_html_e( 'I-check ang "Napapanahon" sa post editor para lumabas dito.', 'ang-bantayog' ); ?></p>
+						<?php endif; ?>
+					</div>
+					<div class="tabs__panel" id="tab-laganap" role="tabpanel" aria-labelledby="btn-laganap" hidden>
+						<?php if ( $laganap->have_posts() ) : $i = 2; while ( $laganap->have_posts() ) : $laganap->the_post(); ?>
+							<article class="side-item">
+								<a class="side-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php angbantayog_post_thumb( get_the_ID(), 'thumbnail', $i, '' ); ?></a>
+								<div>
+									<p class="eyebrow"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></p>
+									<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
+								</div>
+							</article>
+						<?php $i++; endwhile; wp_reset_postdata(); else : ?>
+							<p class="empty"><?php esc_html_e( 'I-check ang "Laganap" sa post editor para lumabas dito.', 'ang-bantayog' ); ?></p>
+						<?php endif; ?>
+					</div>
+				</div>
+
 			</section>
-			
+
 			<!-- WEATHER BANNER -->
 			<?php
 			/*
@@ -462,40 +496,6 @@ $nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) :
 							alt="<?php esc_attr_e( 'DSPC Na!', 'ang-bantayog' ); ?>" 
 							loading="lazy" />
 					</a>
-				</div>
-
-				<!-- TABS (Napapanahon & Laganap) -->
-				<div class="tabs" id="sideTabs">
-					<div class="tabs__bar" role="tablist">
-						<button class="tabs__btn is-active" role="tab" aria-selected="true" aria-controls="tab-bago" id="btn-bago"><?php esc_html_e( 'Napapanahon', 'ang-bantayog' ); ?></button>
-						<button class="tabs__btn" role="tab" aria-selected="false" aria-controls="tab-laganap" id="btn-laganap"><?php esc_html_e( 'Laganap', 'ang-bantayog' ); ?></button>
-					</div>
-					<div class="tabs__panel is-active" id="tab-bago" role="tabpanel" aria-labelledby="btn-bago">
-						<?php if ( $bago->have_posts() ) : $i = 1; while ( $bago->have_posts() ) : $bago->the_post(); ?>
-							<article class="side-item">
-								<a class="side-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php angbantayog_post_thumb( get_the_ID(), 'thumbnail', $i, '' ); ?></a>
-								<div>
-									<p class="eyebrow"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></p>
-									<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-								</div>
-							</article>
-						<?php $i++; endwhile; wp_reset_postdata(); else : ?>
-							<p class="empty"><?php esc_html_e( 'I-check ang "Napapanahon" sa post editor para lumabas dito.', 'ang-bantayog' ); ?></p>
-						<?php endif; ?>
-					</div>
-					<div class="tabs__panel" id="tab-laganap" role="tabpanel" aria-labelledby="btn-laganap" hidden>
-						<?php if ( $laganap->have_posts() ) : $i = 2; while ( $laganap->have_posts() ) : $laganap->the_post(); ?>
-							<article class="side-item">
-								<a class="side-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php angbantayog_post_thumb( get_the_ID(), 'thumbnail', $i, '' ); ?></a>
-								<div>
-									<p class="eyebrow"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></p>
-									<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-								</div>
-							</article>
-						<?php $i++; endwhile; wp_reset_postdata(); else : ?>
-							<p class="empty"><?php esc_html_e( 'I-check ang "Laganap" sa post editor para lumabas dito.', 'ang-bantayog' ); ?></p>
-						<?php endif; ?>
-					</div>
 				</div>
 
 				<!-- HANAPIN ANG SALITA (Word Search) -->

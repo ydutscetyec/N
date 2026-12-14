@@ -274,7 +274,11 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: 900; line-height: 1.1
 /* ==========================================================================
    9. Kolum grid (Base)
    ========================================================================== */
-.kolum-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); margin-top: var(--gap-band); align-items: start; }
+/* Three across: Opinyon, Lathalain, then the Napapanahon/Laganap tabs,
+   which used to sit in the right rail. The tabs column is narrower -- it
+   is a list of headlines, not a card with artwork, so it does not need to
+   match the two sliders. */
+.kolum-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.88fr); gap: var(--gap); margin-top: var(--gap-band); align-items: start; }
 .kolum { display: grid; gap: 14px; align-content: start; }
 .opinion-lead { position: relative; border-radius: var(--radius); overflow: hidden; }
 .opinion-lead__media img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
@@ -411,6 +415,10 @@ body[class*="category-"] .section-heading, body[class*="section-"] .section-head
    15. Responsive
    ========================================================================== */
 @media (max-width: 1080px) {
+  /* Two before one. Three columns at tablet width leaves each too narrow
+     to read; the tabs drop under the two sliders and run full width. */
+  .kolum-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .kolum-grid > .tabs { grid-column: 1 / -1; }
   .lead-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .lead-main { grid-column: 1 / -1; }
   .lead-grid .hero-card__media img { aspect-ratio: 16 / 9; }
