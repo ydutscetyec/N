@@ -1788,8 +1788,7 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 .fab-rail {
   position: fixed;
   right: 18px;
-  top: 50%;
-  transform: translateY(-50%);
+  bottom: 18px;
   z-index: 95;
   display: flex;
   flex-direction: column;
@@ -1856,8 +1855,11 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 [data-theme="dark"] .fab-rail .theme-toggle .fab__moon { display: block; }
 
 /* Back to top still only appears once there is something to go back up to.
-   visibility rather than display keeps it out of the column entirely, so
-   the other buttons do not shuffle when it arrives. */
+   visibility rather than display keeps its slot reserved, so the buttons
+   below it never shuffle when it arrives. It is first in the markup so
+   that reserved slot sits at the top of the column, where an empty gap
+   is invisible -- last, it would hold the rail 64px off the bottom edge
+   it is supposed to be anchored to. */
 .fab-rail .back-to-top {
   opacity: 0;
   visibility: hidden;
@@ -1873,7 +1875,7 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 .fab-rail .back-to-top.visible:hover { transform: translateY(-2px); }
 
 @media (max-width: 860px) {
-  .fab-rail { right: 10px; gap: 9px; }
+  .fab-rail { right: 10px; bottom: 10px; gap: 9px; }
   .fab-rail .fab,
   .fab-rail .ab-bgm,
   .fab-rail .theme-toggle { width: 44px; height: 44px; }

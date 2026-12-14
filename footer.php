@@ -42,6 +42,14 @@
        buttons being rewritten. -->
   <nav class="fab-rail" aria-label="<?php esc_attr_e( 'Mga mabilisang kontrol', 'ang-bantayog' ); ?>">
 
+    <button class="fab back-to-top" id="backToTop"
+            aria-label="<?php esc_attr_e( 'Bumalik sa itaas', 'ang-bantayog' ); ?>">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M12 19V5M6 11l6-6 6 6"/>
+      </svg>
+    </button>
+
     <a class="fab" href="<?php echo esc_url( angbantayog_about_url() ); ?>"
        aria-label="<?php esc_attr_e( 'Tungkol sa amin', 'ang-bantayog' ); ?>">
       <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
@@ -75,13 +83,6 @@
       </svg>
     </button>
 
-    <button class="fab back-to-top" id="backToTop"
-            aria-label="<?php esc_attr_e( 'Bumalik sa itaas', 'ang-bantayog' ); ?>">
-      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
-           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-        <path d="M12 19V5M6 11l6-6 6 6"/>
-      </svg>
-    </button>
 
   </nav>
 
