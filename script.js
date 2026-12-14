@@ -782,10 +782,27 @@ document.addEventListener("DOMContentLoaded", function () {
 
   var DATA = window.ANGBANTAYOG_COSMIC;
   if (!DATA || !DATA.signs) {
-    // Data file blocked or failed. Leave the picker visible but inert rather
-    // than throwing on every interaction.
+    /* The data file should always be printed first (it is a declared
+       dependency of this script), but a load-order slip is silent and
+       indistinguishable from a working page, so wait for the rest of the
+       document before giving up. If it still is not there the file really
+       is missing, and the card is left as an inert picker rather than
+       throwing on every click. */
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', function () {
+        if (window.ANGBANTAYOG_COSMIC && window.ANGBANTAYOG_COSMIC.signs) { boot(); }
+        else if (window.console) { console.warn('[Cosmic Corner] readings never loaded; card left inert.'); }
+      }, { once: true });
+    } else if (window.console) {
+      console.warn('[Cosmic Corner] readings never loaded; card left inert.');
+    }
     return;
   }
+
+  boot();
+
+  function boot() {
+  DATA = window.ANGBANTAYOG_COSMIC;
 
   var FAV_KEY = 'ab-cosmic-favs';
 
@@ -1056,4 +1073,5 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     });
   }
+  }   /* end boot() */
 })();

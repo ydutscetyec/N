@@ -87,19 +87,18 @@ add_filter( 'wp_resource_hints', 'angbantayog_font_preconnect', 10, 2 );
  */
 function angbantayog_scripts() {
 	wp_enqueue_style( 'ang-bantayog-style', get_stylesheet_uri(), array(), angbantayog_asset_version( 'style.css' ) );
-	wp_enqueue_script( 'ang-bantayog-script', get_template_directory_uri() . '/script.js', array(), angbantayog_asset_version( 'script.js' ), true );
 
-	// The weather banner polls this to refresh itself in place.
-	wp_add_inline_script(
-		'ang-bantayog-script',
-		'window.angBantayogWeatherUrl = ' . wp_json_encode( esc_url_raw( rest_url( 'angbantayog/v1/weather' ) ) ) . ';',
-		'before'
-	);
+	/* Cosmic Corner readings. 83 KB of pure data, so it is only queued on the
+	   front page, where the widget renders.
 
-	/* Cosmic Corner readings. 83 KB of pure data, so it only loads on the
-	   front page, where the widget actually renders, and it is a dependency
-	   of script.js so the module can count on window.ANGBANTAYOG_COSMIC
-	   existing by the time it runs. */
+	   It has to be a declared DEPENDENCY of script.js, not merely enqueued
+	   alongside it: enqueue order alone does not guarantee print order, and
+	   when this was a separate handle WordPress printed script.js first, so
+	   window.ANGBANTAYOG_COSMIC did not exist yet and the Cosmic module bailed
+	   out on every page load. Nor can it carry `defer` — a deferred script
+	   runs after its non-deferred dependant, which recreates the same race. */
+	$ab_script_deps = array();
+
 	if ( is_front_page() ) {
 		wp_enqueue_script(
 			'ang-bantayog-cosmic-data',
@@ -108,8 +107,18 @@ function angbantayog_scripts() {
 			angbantayog_asset_version( 'assets/cosmic-data.js' ),
 			true
 		);
-		wp_script_add_data( 'ang-bantayog-cosmic-data', 'defer', true );
+		$ab_script_deps[] = 'ang-bantayog-cosmic-data';
 	}
+
+	wp_enqueue_script( 'ang-bantayog-script', get_template_directory_uri() . '/script.js', $ab_script_deps, angbantayog_asset_version( 'script.js' ), true );
+
+	// The weather banner polls this to refresh itself in place.
+	wp_add_inline_script(
+		'ang-bantayog-script',
+		'window.angBantayogWeatherUrl = ' . wp_json_encode( esc_url_raw( rest_url( 'angbantayog/v1/weather' ) ) ) . ';',
+		'before'
+	);
+
 }
 add_action( 'wp_enqueue_scripts', 'angbantayog_scripts' );
 
