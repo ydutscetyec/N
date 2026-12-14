@@ -149,7 +149,8 @@ if ( count( $nak_pool ) < ANGBANTAYOG_NAK_MAX ) {
 		angbantayog_feed( ANGBANTAYOG_NAK_MAX - count( $nak_pool ), wp_list_pluck( $nak_pool, 'ID' ) )->posts
 	);
 }
-$nak_pages = angbantayog_nak_pages( $nak_pool );
+$nak_pool  = angbantayog_nak_pool( $nak_pool );
+$nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) : 0;
 ?>
 
 <main class="home">
@@ -617,49 +618,51 @@ $nak_pages = angbantayog_nak_pages( $nak_pool );
 	</div>
 
 	<!-- NAKALIGTAAN (Missed Articles) -->
-	<section class="container band" id="nakaligtaan"<?php echo count( $nak_pages ) > 1 ? ' data-row-slider data-autoplay="3000"' : ''; ?>>
+	<section class="container band" id="nakaligtaan"<?php echo $nak_steps ? ' data-row-slider data-autoplay="3000"' : ''; ?>>
 		<div class="band-head">
 			<h2><?php esc_html_e( 'Mga Nakaligtaan', 'ang-bantayog' ); ?></h2>
-			<?php if ( count( $nak_pages ) > 1 ) : ?>
+			<?php if ( $nak_steps ) : ?>
 				<div class="row-slider__dots">
-					<?php foreach ( $nak_pages as $n => $unused_row ) : ?>
+					<?php for ( $n = 0; $n < $nak_steps; $n++ ) : ?>
 						<button type="button" class="row-slider__dot<?php echo 0 === $n ? ' is-active' : ''; ?>"
 							data-slide-to="<?php echo (int) $n; ?>"
-							aria-label="<?php echo esc_attr( sprintf( __( 'Hanay %d', 'ang-bantayog' ), $n + 1 ) ); ?>"></button>
-					<?php endforeach; ?>
+							aria-label="<?php echo esc_attr( sprintf( __( 'Artikulo %d', 'ang-bantayog' ), $n + 1 ) ); ?>"></button>
+					<?php endfor; ?>
 				</div>
 			<?php endif; ?>
 		</div>
 
-		<?php if ( $nak_pages ) : ?>
+		<?php if ( $nak_pool ) : ?>
 			<div class="row-slider">
 				<div class="row-slider__track">
 					<?php
 					global $post;
 					$i = 0;
-					foreach ( $nak_pages as $row ) :
-						?>
-						<div class="card-row">
-						<?php
-						foreach ( $row as $entry ) :
+					/*
+					 * Twice through when the row slides: the second set is what
+					 * fills the view as the last cards step off, so the wrap has
+					 * nothing to rewind past. Hidden from assistive tech and out
+					 * of the tab order, being the same articles again.
+					 */
+					$passes = $nak_steps ? 2 : 1;
+					for ( $pass = 0; $pass < $passes; $pass++ ) :
+						$clone = ( $pass > 0 );
+						foreach ( $nak_pool as $entry ) :
 							$post = $entry;
 							setup_postdata( $post );
 							?>
-							<article class="card">
+							<article class="card"<?php echo $clone ? ' data-clone="1" aria-hidden="true"' : ''; ?>>
 								<a class="card__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
 									<?php angbantayog_post_thumb( get_the_ID(), 'angbantayog-wide', $i + 2, '' ); ?>
 									<span class="tag tag--solid tag--pinned"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></span>
 								</a>
-								<h3 class="card__title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
+								<h3 class="card__title"><a href="<?php the_permalink(); ?>"<?php echo $clone ? ' tabindex="-1"' : ''; ?>><?php the_title(); ?></a></h3>
 								<p class="byline"><?php echo esc_html( get_the_author() ); ?> &middot; <?php echo esc_html( get_the_date() ); ?></p>
 							</article>
 							<?php
 							$i++;
 						endforeach;
-						?>
-						</div>
-						<?php
-					endforeach;
+					endfor;
 					wp_reset_postdata();
 					?>
 				</div>

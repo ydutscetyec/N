@@ -1724,12 +1724,32 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 
 .row-slider { position: relative; overflow: hidden; }
 
+.row-slider {
+  /* 14px to match the Balita row above it, which section 19 pins with
+     !important; the track is flex now, so that rule no longer reaches it. */
+  --row-gap: 14px;
+  --row-visible: 5;
+}
+
 .row-slider__track {
   display: flex;
+  gap: var(--row-gap);
   transition: transform .6s cubic-bezier(.4, 0, .2, 1);
 }
 
-.row-slider__track > .card-row { flex: 0 0 100%; min-width: 0; }
+/* The track steps one card at a time. Card width is worked out from the
+   slider's own box so that the visible cards and the gaps between them
+   come to exactly the visible width -- the count follows the same
+   breakpoints the old five-column grid used. The script measures the
+   step off the DOM, so it follows these without being told. */
+.row-slider__track > .card {
+  flex: 0 0 calc((100% - (var(--row-visible) - 1) * var(--row-gap)) / var(--row-visible));
+  min-width: 0;
+}
+
+@media (max-width: 1080px) { .row-slider { --row-visible: 3; } }
+@media (max-width: 720px)  { .row-slider { --row-visible: 2; } }
+@media (max-width: 480px)  { .row-slider { --row-visible: 1; } }
 
 .row-slider__dots { display: flex; gap: 7px; align-items: center; }
 

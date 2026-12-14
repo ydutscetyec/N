@@ -438,15 +438,20 @@ document.addEventListener("DOMContentLoaded", function () {
 /* -------------------------------------------------------------------------
    Sliders
    -------------------------------------------------------------------------
-   One implementation for all three: Pangunahing Istorya, Isports, and the
-   Opinyon / Lathalain columns. They used to differ -- the first two swapped
-   .is-active and cross-faded, the columns moved a flex track -- so the same
-   gesture looked like a cut in one place and a slide in another.
+   One implementation behind all four: Pangunahing Istorya, Isports, the
+   Opinyon and Lathalain columns, and Mga Nakaligtaan.
 
-   The lead and isports markup has slides as direct children of .slider, so
-   the track is wrapped in here rather than in the template. The CSS keeps
-   the old show-and-hide as the pre-script state and only switches to the
-   track once .is-track is set, so nothing stacks up if the script fails.
+   Two ways of moving, one set of rules. Most of them show a single panel
+   at a time and step a whole panel. Mga Nakaligtaan shows five cards and
+   steps by one, so the track carries the cards twice and the slider runs
+   one position past the end before snapping silently back to the start,
+   which is what makes the loop look endless rather than rewinding.
+
+   The lead and isports markup has slides as direct children of .slider,
+   so the track is wrapped in here rather than in the template. The CSS
+   keeps the old show-and-hide as the pre-script state and only switches
+   to the track once .is-track is set, so nothing stacks up if the script
+   fails.
    ------------------------------------------------------------------------- */
 (function () {
   'use strict';
@@ -454,70 +459,36 @@ document.addEventListener("DOMContentLoaded", function () {
   var reduceMotion = window.matchMedia
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function build(root, slides, track, dots, buttons) {
-    var delay = parseInt(root.getAttribute('data-autoplay'), 10) || 0;
-    var index = Math.max(0, Array.prototype.findIndex.call(slides, function (s) {
-      return s.classList.contains('is-active');
-    }));
-    var timer = null;
+  /**
+   * Autoplay with the pause rules every slider shares.
+   *
+   * Hover and focus are tracked in flags rather than inferred from the
+   * events. A dot or arrow click calls start(), and the pointer is by
+   * definition already over the slider at that moment -- pointerenter
+   * fired long ago and will not fire again -- so without the flags the
+   * slider resumed advancing while the reader was still hovering it.
+   *
+   * Only keyboard focus pauses. A mouse click also fires focusin and
+   * leaves that button focused, which would latch the pause for good
+   * once the pointer moved away; :focus-visible is false for a plain
+   * click and true when the reader tabbed in.
+   */
+  function autoplay(root, tick, delay, enabled) {
+    var timer = null, pointerIn = false, focusIn = false;
 
-    // Tracked explicitly rather than inferred. A dot or arrow click calls
-    // start(), and the pointer is by definition already over the slider at
-    // that moment -- pointerenter fired long ago and will not fire again --
-    // so without these the slider resumed advancing while the reader was
-    // still hovering it, right after they had chosen a slide.
-    var pointerIn = false;
-    var focusIn   = false;
-
-    function show(next) {
-      index = (next + slides.length) % slides.length;
-      track.style.transform = 'translateX(-' + (index * 100) + '%)';
-
-      for (var i = 0; i < slides.length; i++) {
-        // Kept in sync for anything else keying off it, and so the
-        // no-script state stays truthful.
-        slides[i].classList.toggle('is-active', i === index);
-      }
-      for (var d = 0; d < dots.length; d++) {
-        dots[d].classList.toggle('is-active', d === index);
-      }
-    }
-
-    function stop() {
-      if (timer) { clearInterval(timer); timer = null; }
-    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
     function start() {
-      if (reduceMotion || delay < 1000 || slides.length < 2) { return; }
+      if (!enabled || reduceMotion || delay < 1000) { return; }
       if (pointerIn || focusIn || document.hidden) { return; }
       stop();
-      timer = setInterval(function () { show(index + 1); }, delay);
+      timer = setInterval(tick, delay);
     }
-
-    Array.prototype.forEach.call(dots, function (dot, position) {
-      dot.addEventListener('click', function () { show(position); start(); });
-    });
-
-    Array.prototype.forEach.call(buttons, function (button) {
-      button.addEventListener('click', function () {
-        show(index + (button.getAttribute('data-dir') === 'prev' ? -1 : 1));
-        start(); // a manual move earns a full interval, not the tail of one
-      });
-    });
 
     root.addEventListener('pointerenter', function () { pointerIn = true;  stop();  });
     root.addEventListener('pointerleave', function () { pointerIn = false; start(); });
-    // Only keyboard focus pauses. A mouse click on a dot or arrow also
-    // fires focusin and leaves that button focused, so treating any focus
-    // as a pause left the slider frozen for good once the pointer moved
-    // away. :focus-visible is false for a plain mouse click and true when
-    // the reader tabbed in, which is exactly the distinction wanted.
     root.addEventListener('focusin', function () {
-      try {
-        focusIn = !! root.querySelector(':focus-visible');
-      } catch (e) {
-        focusIn = false;
-      }
+      try { focusIn = !! root.querySelector(':focus-visible'); } catch (e) { focusIn = false; }
       if (focusIn) { stop(); }
     });
     root.addEventListener('focusout', function () { focusIn = false; start(); });
@@ -528,23 +499,121 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) { start(); } else { stop(); }
-        });
+        entries.forEach(function (e) { if (e.isIntersecting) { start(); } else { stop(); } });
       }, { threshold: 0 }).observe(root);
     } else {
       start();
     }
 
+    return { start: start, stop: stop };
+  }
+
+  function markDots(dots, active) {
+    for (var d = 0; d < dots.length; d++) {
+      dots[d].classList.toggle('is-active', d === active);
+    }
+  }
+
+  /* One panel at a time: lead, isports, and the Opinyon/Lathalain columns. */
+  function buildPanels(root, slides, track, dots, buttons) {
+    var delay = parseInt(root.getAttribute('data-autoplay'), 10) || 0;
+    var index = Math.max(0, Array.prototype.findIndex.call(slides, function (s) {
+      return s.classList.contains('is-active');
+    }));
+    var player;
+
+    function show(next) {
+      index = (next + slides.length) % slides.length;
+      track.style.transform = 'translateX(-' + (index * 100) + '%)';
+      for (var i = 0; i < slides.length; i++) {
+        slides[i].classList.toggle('is-active', i === index);
+      }
+      markDots(dots, index);
+    }
+
+    player = autoplay(root, function () { show(index + 1); }, delay, slides.length > 1);
+
+    Array.prototype.forEach.call(dots, function (dot, position) {
+      dot.addEventListener('click', function () { show(position); player.start(); });
+    });
+    Array.prototype.forEach.call(buttons, function (button) {
+      button.addEventListener('click', function () {
+        show(index + (button.getAttribute('data-dir') === 'prev' ? -1 : 1));
+        player.start(); // a manual move earns a full interval, not the tail of one
+      });
+    });
+
     show(index);
+  }
+
+  /* Several cards visible, stepping one card: Mga Nakaligtaan. */
+  function buildStep(root, track, dots) {
+    var delay  = parseInt(root.getAttribute('data-autoplay'), 10) || 0;
+    var stops  = dots.length;            // original cards; the rest are clones
+    var index  = 0;
+    var player;
+
+    // Measured rather than calculated, so the gap and any rounding the
+    // grid does are already accounted for.
+    function step() {
+      var cards = track.children;
+      if (cards.length < 2) { return 0; }
+      return cards[1].offsetLeft - cards[0].offsetLeft;
+    }
+
+    function place(i, instant) {
+      if (instant) { track.style.transition = 'none'; }
+      track.style.transform = 'translateX(-' + (i * step()) + 'px)';
+      if (instant) {
+        void track.offsetHeight;        // flush, so the next move animates
+        track.style.transition = '';
+      }
+    }
+
+    function go(i) {
+      index = i;
+      place(index, false);
+      markDots(dots, index % stops);
+    }
+
+    function advance() {
+      go(index + 1);
+      if (index < stops) { return; }
+
+      // Ran one past the last card. The clones mean this looks exactly
+      // like the start, so once the animation lands, jump back to it with
+      // no transition and the loop reads as endless.
+      var settle = function () {
+        track.removeEventListener('transitionend', settle);
+        index = 0;
+        place(0, true);
+        markDots(dots, 0);
+      };
+      track.addEventListener('transitionend', settle);
+    }
+
+    player = autoplay(root, advance, delay, stops > 1);
+
+    Array.prototype.forEach.call(dots, function (dot, position) {
+      dot.addEventListener('click', function () { go(position); player.start(); });
+    });
+
+    // Card width is a fraction of the viewport, so the pixel offset for
+    // the current position changes with it.
+    var resizing;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizing);
+      resizing = setTimeout(function () { place(index, true); }, 120);
+    });
+
+    go(0);
   }
 
   document.addEventListener('DOMContentLoaded', function () {
 
     // Lead and Isports: slides sit directly in .slider, so wrap them.
     document.querySelectorAll('[data-slider-track]').forEach(function (root) {
-      var slides = root.querySelectorAll(':scope > .slide');
-      if (slides.length < 1) { return; }
+      if (root.querySelectorAll(':scope > .slide').length < 1) { return; }
 
       var track = document.createElement('div');
       track.className = 'slider__track';
@@ -553,28 +622,23 @@ document.addEventListener("DOMContentLoaded", function () {
       root.classList.add('is-track');
 
       var name = root.getAttribute('data-slider-track');
-      build(
-        root,
-        track.querySelectorAll('.slide'),
-        track,
-        [],
-        document.querySelectorAll('.slider-btn[data-slider="' + name + '"]')
-      );
+      buildPanels(root, track.querySelectorAll('.slide'), track, [],
+        document.querySelectorAll('.slider-btn[data-slider="' + name + '"]'));
     });
 
-    // Track-and-dots sliders: the markup already has both, so there is
-    // nothing to wrap. The Opinyon and Lathalain columns slide one card at
-    // a time; Mga Nakaligtaan slides a whole row of five, but the motion,
-    // timing and pause rules are the same.
-    [
-      ['[data-kolum-slider]', '.kolum-slider__track', '.kolum-slider__dot'],
-      ['[data-row-slider]',   '.row-slider__track',   '.row-slider__dot']
-    ].forEach(function (config) {
-      document.querySelectorAll(config[0]).forEach(function (root) {
-        var track = root.querySelector(config[1]);
-        if (!track) { return; }
-        build(root, track.children, track, root.querySelectorAll(config[2]), []);
-      });
+    // Columns: the track and dots are already in the markup.
+    document.querySelectorAll('[data-kolum-slider]').forEach(function (root) {
+      var track = root.querySelector('.kolum-slider__track');
+      if (!track) { return; }
+      buildPanels(root, track.children, track,
+        root.querySelectorAll('.kolum-slider__dot'), []);
+    });
+
+    // Mga Nakaligtaan.
+    document.querySelectorAll('[data-row-slider]').forEach(function (root) {
+      var track = root.querySelector('.row-slider__track');
+      if (!track) { return; }
+      buildStep(root, track, root.querySelectorAll('.row-slider__dot'));
     });
   });
 })();

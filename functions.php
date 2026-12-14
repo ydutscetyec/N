@@ -1735,42 +1735,35 @@ function angbantayog_drift_wall( $query, $per_card = 9 ) {
 }
 
 /* -------------------------------------------------------------------------
-   MGA NAKALIGTAAN — paging for the sliding row
+   MGA NAKALIGTAAN — pool for the stepping row
    ------------------------------------------------------------------------- */
 
-define( 'ANGBANTAYOG_NAK_PER_ROW', 5 );
-define( 'ANGBANTAYOG_NAK_MAX', 15 );   // three rows; enough to slide, small enough to ship
+define( 'ANGBANTAYOG_NAK_VISIBLE', 5 );    // cards across at desktop width
+define( 'ANGBANTAYOG_NAK_MAX', 15 );       // enough to step through, small enough to ship
 
 /**
- * Chunk a pool of posts into whole rows of five.
+ * Normalise a pool of posts for the sliding row.
  *
- * Whole rows only. A trailing row of two would reintroduce exactly the
- * holes this section just got fixed for, so a remainder is dropped rather
- * than shown short -- those stories appear elsewhere on the page anyway.
- *
- * The exception is a site with fewer than five posts in total, where
- * dropping the remainder would leave nothing at all. There the single row
- * is padded by wrapping around the pool, since one repeated card is
- * better than an empty section.
+ * The row shows five and steps one at a time, wrapping, so the only hard
+ * requirement is that there are at least five cards -- the clone set
+ * covers the tail, and no short row can appear. A site with fewer than
+ * five posts has its pool padded by wrapping around itself, since one
+ * repeated card beats an empty section.
  *
  * @param array $pool Post objects, most wanted first.
- * @return array List of rows, each an array of post objects.
+ * @return array At least five post objects, or empty if there are none.
  */
-function angbantayog_nak_pages( $pool ) {
-	$per   = ANGBANTAYOG_NAK_PER_ROW;
+function angbantayog_nak_pool( $pool ) {
+	$want  = ANGBANTAYOG_NAK_VISIBLE;
 	$total = count( $pool );
 
-	if ( 0 === $total ) {
-		return array();
+	if ( 0 === $total || $total >= $want ) {
+		return $pool;
 	}
 
-	if ( $total < $per ) {
-		$row = array();
-		for ( $i = 0; $i < $per; $i++ ) {
-			$row[] = $pool[ $i % $total ];
-		}
-		return array( $row );
+	$padded = array();
+	for ( $i = 0; $i < $want; $i++ ) {
+		$padded[] = $pool[ $i % $total ];
 	}
-
-	return array_chunk( array_slice( $pool, 0, intdiv( $total, $per ) * $per ), $per );
+	return $padded;
 }
