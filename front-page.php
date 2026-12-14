@@ -133,9 +133,20 @@ $laganap = new WP_Query( array(
 $latest = angbantayog_feed( 5 );
 
 /** Anything the page has not shown yet. */
+/** MGA NAKALIGTAAN — the five-across row at the foot of the page. */
 $nakaligtaan = angbantayog_feed( 5, $used );
-if ( ! $nakaligtaan->have_posts() ) {
-	$nakaligtaan = angbantayog_feed( 5 );
+if ( $nakaligtaan->post_count < 5 ) {
+	/*
+	 * Top up with posts that already appear further up the page. This only
+	 * used to fall back when nothing at all was left, so a site with a
+	 * dozen posts showed two cards in a five-column row and three holes.
+	 * A story the reader has already scrolled past is better than a gap.
+	 */
+	$have = wp_list_pluck( $nakaligtaan->posts, 'ID' );
+	$fill = angbantayog_feed( 5 - count( $have ), $have );
+
+	$nakaligtaan->posts      = array_merge( $nakaligtaan->posts, $fill->posts );
+	$nakaligtaan->post_count = count( $nakaligtaan->posts );
 }
 ?>
 

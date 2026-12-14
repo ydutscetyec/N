@@ -1678,3 +1678,37 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 }
 
 .yt-facade:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* -------------------------------------------------------------------------
+   32. RAIL / MAIN BALANCE
+   -------------------------------------------------------------------------
+   The portal is a two-column grid, so the row is as tall as whichever
+   column has more in it and the shorter one is left with a dead band
+   below its last section. Adding the drift wall pushed the rail 389px
+   past the stories column, which put that band right under Patnugutan.
+
+   Rather than pinning the wall to a height that happens to balance this
+   week's homepage, the rail becomes a flex column and the wall is the one
+   item allowed to grow: it takes whatever height the stories column has
+   left over, and the two columns end together. If the rail is still the
+   taller of the two even with the wall at its floor, the wall stays at
+   the floor -- a readable wall is worth more than the last few pixels of
+   alignment.
+   ------------------------------------------------------------------------- */
+
+@media (min-width: 1081px) {
+  /* align-self:start is left over from when this rail was sticky; it stops
+     the side column from stretching, which the flex sizing below needs. */
+  .portal__side { align-self: stretch; }
+  .portal__rail { display: flex; flex-direction: column; height: 100%; }
+
+  .drift-wall {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 340px;
+  }
+  /* The stage inside is absolutely positioned, so the viewport's natural
+     height is zero and it takes exactly the slack the flex line gives it. */
+  .drift-wall__viewport { flex: 1 1 auto; height: auto; min-height: 0; }
+}
