@@ -178,6 +178,12 @@
   })();
   </script>
 
+  <?php
+  /* Woven side cloth. Last thing before wp_footer so it is created after the
+     content it sits behind, and never delays it. */
+  get_template_part( 'side-cloth' );
+  ?>
+
   <?php wp_footer(); ?>
 </body>
 </html>

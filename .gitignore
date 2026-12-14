@@ -12,5 +12,9 @@ Thumbs.db
 *.webp
 *.mp4
 *.webm
+# ...except the side-cloth loop, which is theme furniture rather than
+# post media: at 863 KB it belongs in the repo, otherwise a pull or a
+# deploy lands a theme whose side panels are blank.
+!assets/sidecloth.webm
 *.mp3
 *.wav

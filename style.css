@@ -2391,3 +2391,68 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 [data-theme="dark"] .cosmic__msg { color: var(--lilac); }
 [data-theme="dark"] .cosmic__tools button:hover { color: var(--lilac); }
 [data-theme="dark"] .cosmic__again:hover { color: var(--lilac); }
+
+/* ============================================================
+   37. WOVEN SIDE CLOTH
+   A kafngabal ribbon looping down each gutter. Decoration, so it
+   sits at z-index -1: above the canvas background that body paints,
+   below every scrap of content. It can therefore never cover text,
+   and a full-bleed band (the masthead, a coloured section) correctly
+   hides it where that band spans the window.
+
+   The width is NOT derived from the container. The obvious
+   calc((100vw - 1560px) / 2) is wrong, because 100vw includes the
+   scrollbar while the container's 100% does not, so the strip would
+   creep a few pixels under the text at every width. A clamp that
+   stays narrower than the narrowest gutter (85px, at 1200-1730px)
+   cannot overlap at any width.
+   ============================================================ */
+
+.sidecloth {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sidecloth__v {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  /* The gutter is pinned at 85px for every width from 1200px to 1730px
+     (that is where calc((100vw - 1560px)/2) finally exceeds the 170px
+     container inset), and only grows above that. A plain vw clamp therefore
+     overruns it in the middle of that band -- at 1600px, 5.6vw is 90px
+     against an 85px gutter. Growing from 1600px instead of 1560px keeps a
+     margin for the scrollbar, which 100vw counts and the container does not. */
+  width: min(150px, max(72px, calc((100vw - 1600px) / 2)));
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  /* Fade both ends so the ribbon does not stop dead at the viewport edge. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+}
+
+/* Faded up by script.js once the first frame is actually decoded, so the
+   strip never flashes in as a black box. */
+.sidecloth__v.is-live { opacity: .55; }
+
+.sidecloth__v--left  { left: 0; }
+.sidecloth__v--right { right: 0; transform: scaleX(-1); }
+
+/* The weave is light; on the dark surface it reads much hotter. */
+[data-theme="dark"] .sidecloth__v.is-live { opacity: .38; }
+
+/* Below 1200px the container loses its wide gutters, so there is no room
+   for the cloth without it sitting under the text. */
+@media (max-width: 1199px) {
+  .sidecloth { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Not merely paused: script.js never fetches the file at all. */
+  .sidecloth { display: none; }
+}

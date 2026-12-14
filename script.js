@@ -1075,3 +1075,105 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   }   /* end boot() */
 })();
+
+/* ============================================================
+   WOVEN SIDE CLOTH
+   Loads and starts the gutter ribbons after the page has finished
+   loading, so a decoration never competes with the articles. Skipped
+   entirely under reduced motion, on narrow screens, and on a browser
+   that cannot play transparent WebM.
+   ============================================================ */
+(function () {
+  var wrap = document.querySelector('[data-sidecloth]');
+  if (!wrap) { return; }
+
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Same breakpoint as the stylesheet: below this there are no gutters.
+  var wideEnough = window.matchMedia && window.matchMedia('(min-width: 1200px)').matches;
+  var probe = document.createElement('video');
+  var canPlay = !!(probe.canPlayType && probe.canPlayType('video/webm; codecs="vp8"'));
+
+  if (reduced || !wideEnough || !canPlay) {
+    // Nothing is fetched. Remove the markup so no empty boxes linger.
+    wrap.parentNode && wrap.parentNode.removeChild(wrap);
+    return;
+  }
+
+  /* Draw one frame small and look for transparent pixels. The file is
+     same-origin, so the canvas is readable. Roughly 15% of the frame is
+     transparent when the alpha survives; anything under 2% means it did
+     not. */
+  function hasAlpha(video) {
+    try {
+      var c = document.createElement('canvas');
+      c.width = 24;
+      c.height = 96;
+      var ctx = c.getContext('2d', { willReadFrequently: false });
+      if (!ctx) { return true; }
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.drawImage(video, 0, 0, c.width, c.height);
+      var d = ctx.getImageData(0, 0, c.width, c.height).data;
+      var clear = 0;
+      for (var i = 3; i < d.length; i += 4) { if (d[i] < 16) { clear++; } }
+      return (clear / (d.length / 4)) > 0.02;
+    } catch (e) {
+      // Tainted or blocked canvas: assume the browser is fine rather than
+      // throwing the decoration away on a security error.
+      return true;
+    }
+  }
+
+  function start() {
+    var vids = wrap.querySelectorAll('.sidecloth__v');
+
+    Array.prototype.forEach.call(vids, function (v) {
+      var src = v.getAttribute('data-src');
+      if (!src) { return; }
+
+      // Only reveal once a frame exists, otherwise the strip flashes black.
+      v.addEventListener('loadeddata', function () {
+        if (!hasAlpha(v)) {
+          // Some browsers play VP8 but ignore the WebM alpha channel, which
+          // would paint two black bars down the page instead of cloth. Checked
+          // rather than assumed from the user agent.
+          if (wrap.parentNode) { wrap.parentNode.removeChild(wrap); }
+          return;
+        }
+        var offset = parseFloat(v.getAttribute('data-offset') || '0');
+        if (offset > 0 && isFinite(v.duration) && offset < v.duration) {
+          // Stagger the two sides so they are not a mirrored pair in lockstep.
+          try { v.currentTime = offset; } catch (e) {}
+        }
+        v.classList.add('is-live');
+      }, { once: true });
+
+      v.addEventListener('error', function () {
+        // Missing or undecodable file: take the whole thing out rather than
+        // leaving two dead elements decoding nothing.
+        if (wrap.parentNode) { wrap.parentNode.removeChild(wrap); }
+      }, { once: true });
+
+      v.muted = true;            // belt and braces; autoplay needs it
+      v.src = src;
+      v.load();
+      var p = v.play();
+      if (p && typeof p.catch === 'function') { p.catch(function () {}); }
+    });
+
+    // Two video decoders running forever is rude. Stop them whenever the tab
+    // is in the background; the browser does not always do this itself.
+    document.addEventListener('visibilitychange', function () {
+      Array.prototype.forEach.call(vids, function (v) {
+        if (document.hidden) {
+          v.pause();
+        } else {
+          var p = v.play();
+          if (p && typeof p.catch === 'function') { p.catch(function () {}); }
+        }
+      });
+    });
+  }
+
+  if (document.readyState === 'complete') { start(); }
+  else { window.addEventListener('load', start, { once: true }); }
+})();
