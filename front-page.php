@@ -526,21 +526,21 @@ $nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) :
 						<div class="input-group">
 							<label for="fromCurrency">From</label>
 							<select id="fromCurrency">
-								<option value="USD" selected>USD - US Dollar</option>
-								<option value="PHP">PHP - Philippine Peso</option>
-								<option value="EUR">EUR - Euro</option>
-								<option value="JPY">JPY - Japanese Yen</option>
-								<option value="SGD">SGD - Singapore Dollar</option>
+								<option value="USD" selected>USD · Dolyar</option>
+								<option value="PHP">PHP · Piso</option>
+								<option value="EUR">EUR · Euro</option>
+								<option value="JPY">JPY · Yen</option>
+								<option value="SGD">SGD · Dolyar SG</option>
 							</select>
 						</div>
 						<div class="input-group">
 							<label for="toCurrency">To</label>
 							<select id="toCurrency">
-								<option value="USD">USD - US Dollar</option>
-								<option value="PHP" selected>PHP - Philippine Peso</option>
-								<option value="EUR">EUR - Euro</option>
-								<option value="JPY">JPY - Japanese Yen</option>
-								<option value="SGD">SGD - Singapore Dollar</option>
+								<option value="USD">USD · Dolyar</option>
+								<option value="PHP" selected>PHP · Piso</option>
+								<option value="EUR">EUR · Euro</option>
+								<option value="JPY">JPY · Yen</option>
+								<option value="SGD">SGD · Dolyar SG</option>
 							</select>
 						</div>
 						<button id="convertBtn" class="convert-btn">Convert</button>
@@ -611,6 +611,10 @@ $nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) :
 					</script>
 				</div>
 				<!-- END CURRENCY EXCHANGE WIDGET -->
+
+				<!-- COSMIC CORNER -->
+				<?php get_template_part( 'cosmic-corner' ); ?>
+				<!-- END COSMIC CORNER -->
 
 			</div>
 		</aside>

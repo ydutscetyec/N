@@ -768,3 +768,292 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 })();
+
+/* ============================================================
+   COSMIC CORNER
+   Reads window.ANGBANTAYOG_COSMIC (assets/cosmic-data.js, enqueued as a
+   dependency so it is always present before this runs) and drives the
+   sidebar card. No network, no storage beyond one localStorage key for
+   the saved signs.
+   ============================================================ */
+(function () {
+  var root = document.querySelector('[data-cosmic]');
+  if (!root) { return; }
+
+  var DATA = window.ANGBANTAYOG_COSMIC;
+  if (!DATA || !DATA.signs) {
+    // Data file blocked or failed. Leave the picker visible but inert rather
+    // than throwing on every interaction.
+    return;
+  }
+
+  var FAV_KEY = 'ab-cosmic-favs';
+
+  var form    = root.querySelector('[data-cosmic-form]');
+  var selSign = root.querySelector('[data-cosmic-sign]');
+  var selMon  = root.querySelector('[data-cosmic-month]');
+  var selYear = root.querySelector('[data-cosmic-year]');
+  var result  = root.querySelector('[data-cosmic-result]');
+  var msgBox  = root.querySelector('[data-cosmic-msg]');
+  var favBtn  = root.querySelector('[data-cosmic-fav]');
+
+  var current = null;   // { sign, monthNum, year }
+  var msgTimer = null;
+
+  function byKey(key) {
+    for (var i = 0; i < DATA.signs.length; i++) {
+      if (DATA.signs[i].key === key) { return DATA.signs[i]; }
+    }
+    return null;
+  }
+
+  function favs() {
+    try {
+      var raw = window.localStorage.getItem(FAV_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Object.prototype.toString.call(list) === '[object Array]' ? list : [];
+    } catch (e) {
+      // Private mode, disabled storage, or corrupt JSON. Favourites are a
+      // convenience, so a failure here must not break the reading.
+      return [];
+    }
+  }
+
+  function saveFavs(list) {
+    try { window.localStorage.setItem(FAV_KEY, JSON.stringify(list)); }
+    catch (e) { /* nothing to do; the card still works without it */ }
+  }
+
+  function say(text) {
+    if (!msgBox) { return; }
+    msgBox.textContent = text;
+    msgBox.hidden = false;
+    window.clearTimeout(msgTimer);
+    msgTimer = window.setTimeout(function () { msgBox.hidden = true; }, 2600);
+  }
+
+  /* --- daily cosmic message, keyed to the date so it is the same all day --- */
+  (function daily() {
+    var box  = root.querySelector('[data-cosmic-daily]');
+    var text = root.querySelector('[data-cosmic-daily-text]');
+    if (!box || !text || !DATA.daily || !DATA.daily.length) { return; }
+    var now = new Date();
+    var idx = (now.getDate() + now.getMonth()) % DATA.daily.length;
+    text.textContent = DATA.daily[idx];
+    box.hidden = false;
+  })();
+
+  /* --- open on a saved sign, if there is one --- */
+  (function restore() {
+    var list = favs();
+    if (list.length && selSign) {
+      var last = list[list.length - 1];
+      if (byKey(last)) { selSign.value = last; }
+    }
+  })();
+
+  function overallText(sign, monthNum) {
+    var mo = DATA.months[monthNum - 1];
+    var reading = sign.months[String(monthNum)];
+    if (!mo || !reading || !DATA.frames) { return ''; }
+    return DATA.frames[reading.f]
+      .replace('{setting}', mo.setting)
+      .replace('{trait}', sign.trait)
+      .replace('{theme}', mo.theme)
+      .replace('{push}', mo.push);
+  }
+
+  function render(signKey, monthNum, year) {
+    var sign = byKey(signKey);
+    var reading = sign && sign.months[String(monthNum)];
+    if (!reading) { return; }
+
+    current = { sign: sign, monthNum: monthNum, year: year, reading: reading };
+
+    root.querySelector('[data-cosmic-glyph]').textContent = sign.sym;
+    root.querySelector('[data-cosmic-name]').textContent = sign.name;
+    root.querySelector('[data-cosmic-when]').textContent =
+      DATA.months[monthNum - 1].name + ' ' + year + ' · ' + sign.dates;
+
+    // The seven readings. Section order lives in the DOM, so adding or
+    // reordering one in cosmic-corner.php needs no change here.
+    var secs = root.querySelectorAll('[data-cosmic-sec]');
+    for (var i = 0; i < secs.length; i++) {
+      var field = secs[i].getAttribute('data-cosmic-sec');
+      var p = secs[i].querySelector('[data-cosmic-text]');
+      if (p) { p.textContent = field === 'overall' ? overallText(sign, monthNum) : (reading[field] || ''); }
+    }
+
+    setColour(reading.color, reading.colorHex);
+    root.querySelector('[data-cosmic-number]').textContent = reading.number;
+    root.querySelector('[data-cosmic-day]').textContent = reading.day;
+    root.querySelector('[data-cosmic-aff]').textContent = reading.aff;
+
+    syncFav();
+
+    result.hidden = false;
+    if (form) { form.hidden = true; }
+
+    // Restart the reveal animation on every render, including a re-reveal of
+    // the same sign: removing the attribute and forcing a reflow is the only
+    // reliable way to replay a CSS animation.
+    result.removeAttribute('data-revealing');
+    void result.offsetWidth;
+    result.setAttribute('data-revealing', '');
+  }
+
+  function setColour(name, hex) {
+    var swatch = root.querySelector('[data-cosmic-swatch]');
+    var label  = root.querySelector('[data-cosmic-color]');
+    if (label)  { label.textContent = name; }
+    if (swatch) { swatch.style.background = hex; }
+  }
+
+  function syncFav() {
+    if (!favBtn || !current) { return; }
+    var on = favs().indexOf(current.sign.key) !== -1;
+    favBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  function plainText() {
+    if (!current) { return ''; }
+    var lines = [
+      'COSMIC CORNER — ' + current.sign.name + ' ' + current.sign.sym,
+      DATA.months[current.monthNum - 1].name + ' ' + current.year,
+      ''
+    ];
+    var secs = root.querySelectorAll('[data-cosmic-sec]');
+    for (var i = 0; i < secs.length; i++) {
+      var label = secs[i].querySelector('.cosmic__sec-label');
+      var p = secs[i].querySelector('[data-cosmic-text]');
+      if (label && p && p.textContent) {
+        lines.push(label.textContent.toUpperCase() + ': ' + p.textContent);
+      }
+    }
+    lines.push('');
+    lines.push('Kulay: ' + current.reading.color +
+               ' · Numero: ' + current.reading.number +
+               ' · Araw: ' + current.reading.day);
+    lines.push('Panata: ' + current.reading.aff);
+    lines.push('');
+    lines.push('Para sa libangan lamang. — Ang Bantayog');
+    return lines.join('\n');
+  }
+
+  /* --- controls --- */
+
+  if (form) {
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      render(selSign.value, parseInt(selMon.value, 10), parseInt(selYear.value, 10));
+    });
+  }
+
+  var again = root.querySelector('[data-cosmic-again]');
+  if (again) {
+    again.addEventListener('click', function () {
+      result.hidden = true;
+      result.removeAttribute('data-revealing');
+      if (form) { form.hidden = false; }
+      if (selSign) { selSign.focus(); }
+    });
+  }
+
+  if (favBtn) {
+    favBtn.addEventListener('click', function () {
+      if (!current) { return; }
+      var list = favs();
+      var at = list.indexOf(current.sign.key);
+      if (at === -1) {
+        list.push(current.sign.key);
+        say('Naitabi ang ' + current.sign.name + '.');
+      } else {
+        list.splice(at, 1);
+        say('Inalis ang ' + current.sign.name + '.');
+      }
+      saveFavs(list);
+      syncFav();
+    });
+  }
+
+  var roll = root.querySelector('[data-cosmic-color-roll]');
+  if (roll) {
+    roll.addEventListener('click', function () {
+      // A random colour drawn from every sign's palette, so it can differ
+      // from the month's own without inventing values.
+      var pool = [];
+      for (var i = 0; i < DATA.signs.length; i++) {
+        var ms = DATA.signs[i].months;
+        for (var k in ms) {
+          if (Object.prototype.hasOwnProperty.call(ms, k)) {
+            pool.push([ms[k].color, ms[k].colorHex]);
+          }
+        }
+      }
+      if (!pool.length) { return; }
+      var pickOne = pool[Math.floor(Math.random() * pool.length)];
+      setColour(pickOne[0], pickOne[1]);
+      say('Kulay ngayon: ' + pickOne[0]);
+    });
+  }
+
+  var copyBtn = root.querySelector('[data-cosmic-copy]');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var text = plainText();
+      if (!text) { return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          function () { say('Nakopya na.'); },
+          function () { fallbackCopy(text); }
+        );
+      } else {
+        fallbackCopy(text);
+      }
+    });
+  }
+
+  function fallbackCopy(text) {
+    // execCommand is deprecated but it is the only thing that works on
+    // http://localhost in some browsers, where the async clipboard API is
+    // gated behind a secure context.
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    say(ok ? 'Nakopya na.' : 'Hindi makopya — piliin at kopyahin nang manu-mano.');
+  }
+
+  var shareBtn = root.querySelector('[data-cosmic-share]');
+  if (shareBtn) {
+    shareBtn.addEventListener('click', function () {
+      if (!current) { return; }
+      var payload = {
+        title: 'Cosmic Corner — ' + current.sign.name,
+        text: plainText(),
+        url: window.location.href
+      };
+      if (navigator.share) {
+        navigator.share(payload)['catch'](function () { /* dismissed */ });
+      } else {
+        // No Web Share (most desktop browsers): copying is the useful
+        // equivalent, and saying so avoids a button that looks broken.
+        var text = plainText();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            function () { say('Nakopya — maaari mo nang i-paste.'); },
+            function () { fallbackCopy(text); }
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+    });
+  }
+})();

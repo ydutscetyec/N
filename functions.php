@@ -95,6 +95,21 @@ function angbantayog_scripts() {
 		'window.angBantayogWeatherUrl = ' . wp_json_encode( esc_url_raw( rest_url( 'angbantayog/v1/weather' ) ) ) . ';',
 		'before'
 	);
+
+	/* Cosmic Corner readings. 83 KB of pure data, so it only loads on the
+	   front page, where the widget actually renders, and it is a dependency
+	   of script.js so the module can count on window.ANGBANTAYOG_COSMIC
+	   existing by the time it runs. */
+	if ( is_front_page() ) {
+		wp_enqueue_script(
+			'ang-bantayog-cosmic-data',
+			get_template_directory_uri() . '/assets/cosmic-data.js',
+			array(),
+			angbantayog_asset_version( 'assets/cosmic-data.js' ),
+			true
+		);
+		wp_script_add_data( 'ang-bantayog-cosmic-data', 'defer', true );
+	}
 }
 add_action( 'wp_enqueue_scripts', 'angbantayog_scripts' );
 
