@@ -45,24 +45,25 @@ function angbantayog_setup() {
 add_action( 'after_setup_theme', 'angbantayog_setup' );
 
 /**
- * Webfonts — Bitter (masthead), Archivo (nav), Source Serif 4 (headlines),
- * Inter (body). Bitter and Archivo are pulled in at the single weight each
- * is actually used at, so the header costs one small extra request.
+ * Webfonts — Poppins (masthead, headlines, nav) and Inter (body). Poppins
+ * is the geometric sans the SSLG banner is set in. The masthead weight is
+ * pulled in separately, so a problem with that request cannot take the
+ * body and headline faces down with it.
  */
 function angbantayog_fonts() {
 	wp_enqueue_style(
 		'angbantayog-fonts',
-		'https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..700;1,400&family=Source+Serif+4:opsz,wght@8..60,400..900&display=swap',
+		'https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..700;1,400&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap',
 		array(),
 		null
 	);
 
-	// Masthead and nav faces, requested separately so a problem with this
-	// one cannot take the body and headline fonts down with it. If it fails
-	// to load, --masthead and --nav fall back to Source Serif 4 and Inter.
+	// The masthead weight, requested separately so a problem with this one
+	// cannot take the body and headline fonts down with it. If it fails to
+	// load, --masthead falls back to the Poppins above.
 	wp_enqueue_style(
 		'angbantayog-fonts-header',
-		'https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Bitter:wght@900&display=swap',
+		'https://fonts.googleapis.com/css2?family=Poppins:wght@800&display=swap',
 		array(),
 		null
 	);

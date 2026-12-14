@@ -61,9 +61,15 @@ Tags: news, blog, education, custom-menu, featured-images, translation-ready, da
   --info: #7a4aa0;
   --warn: #d49a1f;   /* stays amber: a violet warning reads as decoration */
   --alert: #a72c2c;
-  --display: "Source Serif 4", Georgia, "Times New Roman", serif;
-  --masthead: "Bitter", "Source Serif 4", Georgia, "Times New Roman", serif;
-  --nav: "Archivo", "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  /* Poppins throughout for display, nav and the masthead -- it is the
+     geometric sans the SSLG banner's tagline is set in, so the site and
+     the artwork now speak with one voice. Inter stays for body copy:
+     Poppins is a display face with wide, circular letterforms that tire
+     the eye over a paragraph, while Inter is drawn for running text at
+     small sizes. The serif stack is gone with the maroon it belonged to. */
+  --display: "Poppins", "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --masthead: "Poppins", "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --nav: "Poppins", "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   --body: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --radius: 0px;
   --gap: 18px;
@@ -96,7 +102,11 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
 img { max-width: 100%; display: block; }
 a { color: inherit; text-decoration: none; }
 a:hover { color: var(--accent); }
-h1, h2, h3, h4 { font-family: var(--display); font-weight: 900; line-height: 1.14; margin: 0; letter-spacing: -0.025em; }
+/* 700, not the 900 the old serif used. Poppins is geometric and already
+   wide; at 900 the counters close up and a headline reads as a block of
+   colour rather than words. The tighter letter-spacing goes too -- that
+   was compensating for a serif's looser fit. */
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; line-height: 1.2; margin: 0; letter-spacing: -0.012em; }
 :focus-visible { outline: 3px solid var(--lilac-lit); outline-offset: 2px; border-radius: 0; }
 /* Wider, and bigger with it. 110% puts the root at 17.6px, which every
    rem-based size follows; the cap goes 1240 -> 1560 so a 1920 screen
@@ -144,7 +154,7 @@ html { font-size: 110%; }
 .brand__seal { display: none; }
 .brand__text { display: block; }
 .brand__kicker { display: block; font-size: .6rem; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #f7f5fa; }
-.brand__word { display: block; font-family: var(--masthead); font-weight: 900; font-size: clamp(2rem, 5.6vw, 3.4rem); line-height: .95; letter-spacing: -.03em; color: #f7f5fa; }
+.brand__word { display: block; font-family: var(--masthead); font-weight: 800; font-size: clamp(2rem, 5.6vw, 3.4rem); line-height: .95; letter-spacing: -.03em; color: #f7f5fa; }
 [data-theme="dark"] .brand__word { color: var(--lilac-lit); }
 .brand__tagline { display: block; margin-top: 4px; font-size: .8rem; color: #fff; }
 .brand:hover { color: inherit; }
@@ -1382,7 +1392,7 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 .wx__temp {
   font-family: var(--masthead);
   font-size: clamp(2.2rem, 5vw, 3.1rem);
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: -.03em;
 }
