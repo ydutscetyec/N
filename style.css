@@ -1712,3 +1712,41 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
      height is zero and it takes exactly the slack the flex line gives it. */
   .drift-wall__viewport { flex: 1 1 auto; height: auto; min-height: 0; }
 }
+
+/* -------------------------------------------------------------------------
+   33. ROW SLIDER (Mga Nakaligtaan — five across, sliding to the next five)
+   -------------------------------------------------------------------------
+   Same motion, timing and pause rules as the Opinyon and Lathalain
+   columns; the unit that moves is a whole row rather than one card. The
+   dots live in the band head instead of over the artwork, because the
+   row is small cards and there is no image large enough to sit them on.
+   ------------------------------------------------------------------------- */
+
+.row-slider { position: relative; overflow: hidden; }
+
+.row-slider__track {
+  display: flex;
+  transition: transform .6s cubic-bezier(.4, 0, .2, 1);
+}
+
+.row-slider__track > .card-row { flex: 0 0 100%; min-width: 0; }
+
+.row-slider__dots { display: flex; gap: 7px; align-items: center; }
+
+.row-slider__dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  transition: background .25s ease, transform .25s ease;
+}
+.row-slider__dot:hover { background: var(--accent); opacity: .6; }
+.row-slider__dot.is-active { background: var(--accent); transform: scale(1.25); }
+.row-slider__dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .row-slider__track { transition: none; }
+}

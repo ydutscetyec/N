@@ -133,21 +133,23 @@ $laganap = new WP_Query( array(
 $latest = angbantayog_feed( 5 );
 
 /** Anything the page has not shown yet. */
-/** MGA NAKALIGTAAN — the five-across row at the foot of the page. */
-$nakaligtaan = angbantayog_feed( 5, $used );
-if ( $nakaligtaan->post_count < 5 ) {
-	/*
-	 * Top up with posts that already appear further up the page. This only
-	 * used to fall back when nothing at all was left, so a site with a
-	 * dozen posts showed two cards in a five-column row and three holes.
-	 * A story the reader has already scrolled past is better than a gap.
-	 */
-	$have = wp_list_pluck( $nakaligtaan->posts, 'ID' );
-	$fill = angbantayog_feed( 5 - count( $have ), $have );
-
-	$nakaligtaan->posts      = array_merge( $nakaligtaan->posts, $fill->posts );
-	$nakaligtaan->post_count = count( $nakaligtaan->posts );
+/**
+ * MGA NAKALIGTAAN — rows of five that slide to the next five.
+ *
+ * Stories not already used higher up come first, then the pool is topped
+ * up from the rest: this only used to fall back when nothing at all was
+ * left, so a site with a dozen posts showed two cards in a five-column
+ * row and three holes. A story the reader has already scrolled past
+ * beats a gap.
+ */
+$nak_pool = angbantayog_feed( ANGBANTAYOG_NAK_MAX, $used )->posts;
+if ( count( $nak_pool ) < ANGBANTAYOG_NAK_MAX ) {
+	$nak_pool = array_merge(
+		$nak_pool,
+		angbantayog_feed( ANGBANTAYOG_NAK_MAX - count( $nak_pool ), wp_list_pluck( $nak_pool, 'ID' ) )->posts
+	);
 }
+$nak_pages = angbantayog_nak_pages( $nak_pool );
 ?>
 
 <main class="home">
@@ -615,24 +617,56 @@ if ( $nakaligtaan->post_count < 5 ) {
 	</div>
 
 	<!-- NAKALIGTAAN (Missed Articles) -->
-	<section class="container band" id="nakaligtaan">
+	<section class="container band" id="nakaligtaan"<?php echo count( $nak_pages ) > 1 ? ' data-row-slider data-autoplay="3000"' : ''; ?>>
 		<div class="band-head">
 			<h2><?php esc_html_e( 'Mga Nakaligtaan', 'ang-bantayog' ); ?></h2>
-		</div>
-		<div class="card-row">
-			<?php if ( $nakaligtaan->have_posts() ) : $i = 0; while ( $nakaligtaan->have_posts() ) : $nakaligtaan->the_post(); ?>
-				<article class="card">
-					<a class="card__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
-						<?php angbantayog_post_thumb( get_the_ID(), 'angbantayog-wide', $i + 2, '' ); ?>
-						<span class="tag tag--solid tag--pinned"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></span>
-					</a>
-					<h3 class="card__title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-					<p class="byline"><?php echo esc_html( get_the_author() ); ?> &middot; <?php echo esc_html( get_the_date() ); ?></p>
-				</article>
-			<?php $i++; endwhile; wp_reset_postdata(); else : ?>
-				<p class="empty"><?php esc_html_e( 'Wala pang ibang artikulo.', 'ang-bantayog' ); ?></p>
+			<?php if ( count( $nak_pages ) > 1 ) : ?>
+				<div class="row-slider__dots">
+					<?php foreach ( $nak_pages as $n => $unused_row ) : ?>
+						<button type="button" class="row-slider__dot<?php echo 0 === $n ? ' is-active' : ''; ?>"
+							data-slide-to="<?php echo (int) $n; ?>"
+							aria-label="<?php echo esc_attr( sprintf( __( 'Hanay %d', 'ang-bantayog' ), $n + 1 ) ); ?>"></button>
+					<?php endforeach; ?>
+				</div>
 			<?php endif; ?>
 		</div>
+
+		<?php if ( $nak_pages ) : ?>
+			<div class="row-slider">
+				<div class="row-slider__track">
+					<?php
+					global $post;
+					$i = 0;
+					foreach ( $nak_pages as $row ) :
+						?>
+						<div class="card-row">
+						<?php
+						foreach ( $row as $entry ) :
+							$post = $entry;
+							setup_postdata( $post );
+							?>
+							<article class="card">
+								<a class="card__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true">
+									<?php angbantayog_post_thumb( get_the_ID(), 'angbantayog-wide', $i + 2, '' ); ?>
+									<span class="tag tag--solid tag--pinned"><?php echo esc_html( implode( ', ', angbantayog_badge_labels( get_the_ID() ) ) ); ?></span>
+								</a>
+								<h3 class="card__title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
+								<p class="byline"><?php echo esc_html( get_the_author() ); ?> &middot; <?php echo esc_html( get_the_date() ); ?></p>
+							</article>
+							<?php
+							$i++;
+						endforeach;
+						?>
+						</div>
+						<?php
+					endforeach;
+					wp_reset_postdata();
+					?>
+				</div>
+			</div>
+		<?php else : ?>
+			<p class="empty"><?php esc_html_e( 'Wala pang ibang artikulo.', 'ang-bantayog' ); ?></p>
+		<?php endif; ?>
 	</section>
 
 </main>

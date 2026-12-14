@@ -1733,3 +1733,44 @@ function angbantayog_drift_wall( $query, $per_card = 9 ) {
 	</div>
 	<?php
 }
+
+/* -------------------------------------------------------------------------
+   MGA NAKALIGTAAN — paging for the sliding row
+   ------------------------------------------------------------------------- */
+
+define( 'ANGBANTAYOG_NAK_PER_ROW', 5 );
+define( 'ANGBANTAYOG_NAK_MAX', 15 );   // three rows; enough to slide, small enough to ship
+
+/**
+ * Chunk a pool of posts into whole rows of five.
+ *
+ * Whole rows only. A trailing row of two would reintroduce exactly the
+ * holes this section just got fixed for, so a remainder is dropped rather
+ * than shown short -- those stories appear elsewhere on the page anyway.
+ *
+ * The exception is a site with fewer than five posts in total, where
+ * dropping the remainder would leave nothing at all. There the single row
+ * is padded by wrapping around the pool, since one repeated card is
+ * better than an empty section.
+ *
+ * @param array $pool Post objects, most wanted first.
+ * @return array List of rows, each an array of post objects.
+ */
+function angbantayog_nak_pages( $pool ) {
+	$per   = ANGBANTAYOG_NAK_PER_ROW;
+	$total = count( $pool );
+
+	if ( 0 === $total ) {
+		return array();
+	}
+
+	if ( $total < $per ) {
+		$row = array();
+		for ( $i = 0; $i < $per; $i++ ) {
+			$row[] = $pool[ $i % $total ];
+		}
+		return array( $row );
+	}
+
+	return array_chunk( array_slice( $pool, 0, intdiv( $total, $per ) * $per ), $per );
+}

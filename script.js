@@ -562,17 +562,19 @@ document.addEventListener("DOMContentLoaded", function () {
       );
     });
 
-    // Columns: the track and dots are already in the markup.
-    document.querySelectorAll('[data-kolum-slider]').forEach(function (root) {
-      var track = root.querySelector('.kolum-slider__track');
-      if (!track) { return; }
-      build(
-        root,
-        track.children,
-        track,
-        root.querySelectorAll('.kolum-slider__dot'),
-        []
-      );
+    // Track-and-dots sliders: the markup already has both, so there is
+    // nothing to wrap. The Opinyon and Lathalain columns slide one card at
+    // a time; Mga Nakaligtaan slides a whole row of five, but the motion,
+    // timing and pause rules are the same.
+    [
+      ['[data-kolum-slider]', '.kolum-slider__track', '.kolum-slider__dot'],
+      ['[data-row-slider]',   '.row-slider__track',   '.row-slider__dot']
+    ].forEach(function (config) {
+      document.querySelectorAll(config[0]).forEach(function (root) {
+        var track = root.querySelector(config[1]);
+        if (!track) { return; }
+        build(root, track.children, track, root.querySelectorAll(config[2]), []);
+      });
     });
   });
 })();
