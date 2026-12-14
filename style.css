@@ -1640,3 +1640,41 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   .drift-wall__track { animation: none; }
   .drift-card[data-clone] { display: none; }
 }
+
+/* -------------------------------------------------------------------------
+   31. YOUTUBE POSTER FRAME (click to load the player)
+   ------------------------------------------------------------------------- */
+
+.yt-facade {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #000;
+  cursor: pointer;
+}
+
+.yt-facade img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* hqdefault is 4:3 with letterbox bars baked in, so cover crops them
+     back off and the poster fills the frame either way. */
+  object-fit: cover;
+  transition: opacity .3s ease;
+}
+
+.yt-facade:hover img,
+.yt-facade:focus-visible img { opacity: .82; }
+
+.yt-facade .play { transition: transform .25s ease, background .25s ease; }
+.yt-facade:hover .play,
+.yt-facade:focus-visible .play {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: var(--accent);
+}
+
+.yt-facade:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }

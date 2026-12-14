@@ -295,10 +295,31 @@ if ( ! $nakaligtaan->have_posts() ) {
 					<a class="band-more" href="<?php echo esc_url( angbantayog_section_url( 'multimedia' ) ); ?>"><?php esc_html_e( 'Lahat', 'ang-bantayog' ); ?></a>
 				</div>
 				<?php if ( $lente->have_posts() ) : while ( $lente->have_posts() ) : $lente->the_post(); ?>
-					<?php $embed = angbantayog_first_embed( get_the_ID() ); ?>
+					<?php
+					$video    = angbantayog_youtube_id( get_the_ID() );
+					$embed    = $video ? '' : angbantayog_first_embed( get_the_ID() );
+					$is_short = false !== strpos( get_post_field( 'post_content', get_the_ID() ), '/shorts/' );
+					?>
 					<article class="lente-card">
-						<?php if ( $embed ) : ?>
-							<?php $is_short = false !== strpos( get_post_field( 'post_content', get_the_ID() ), '/shorts/' ); ?>
+						<?php if ( $video ) : ?>
+							<?php
+							/*
+							 * The poster frame, not the player. The embed used to load on
+							 * every homepage view, which pulls in the YouTube player for a
+							 * video most readers never press play on; this loads one image
+							 * instead and swaps in the iframe on click.
+							 */
+							?>
+							<div class="lente-card__embed<?php echo $is_short ? ' lente-card__embed--portrait' : ''; ?>">
+								<button type="button" class="yt-facade" data-yt="<?php echo esc_attr( $video ); ?>"
+									aria-label="<?php echo esc_attr( sprintf( __( 'Panoorin: %s', 'ang-bantayog' ), get_the_title() ) ); ?>">
+									<img src="<?php echo esc_url( angbantayog_youtube_thumb( $video ) ); ?>"
+										data-yt-fallback="<?php echo esc_url( angbantayog_youtube_thumb( $video, 'hqdefault' ) ); ?>"
+										alt="" />
+									<span class="play" aria-hidden="true"></span>
+								</button>
+							</div>
+						<?php elseif ( $embed ) : ?>
 							<div class="lente-card__embed<?php echo $is_short ? ' lente-card__embed--portrait' : ''; ?>">
 								<?php echo wp_kses_post( $embed ); ?>
 							</div>

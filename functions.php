@@ -126,18 +126,68 @@ function angbantayog_fallback_thumb( $index = 0 ) {
 }
 
 /**
+ * Pull a YouTube video id out of a post's content.
+ *
+ * Reads the raw content rather than the filtered content: this runs for
+ * every card on the homepage, and apply_filters('the_content') on a dozen
+ * posts to find an eleven-character string is not a trade worth making.
+ * Covers watch links, youtu.be, /embed/, /shorts/ and /live/.
+ */
+function angbantayog_youtube_id( $post_id ) {
+	$content = get_post_field( 'post_content', $post_id );
+	if ( ! $content ) {
+		return '';
+	}
+	$pattern = '~(?:youtube(?:-nocookie)?\.com/(?:embed/|shorts/|live/|v/|watch\?(?:[^"\s]*&(?:amp;)?)?v=)|youtu\.be/)([A-Za-z0-9_-]{11})~i';
+	if ( preg_match( $pattern, $content, $m ) ) {
+		return $m[1];
+	}
+	return '';
+}
+
+/**
+ * Poster frame for a YouTube video.
+ *
+ * maxresdefault only exists for videos uploaded above 720p, so the markup
+ * carries hqdefault as a fallback and script.js swaps to it if the first
+ * one 404s. hqdefault is the largest size YouTube generates for every
+ * video without exception.
+ */
+function angbantayog_youtube_thumb( $video_id, $quality = 'maxresdefault' ) {
+	return 'https://i.ytimg.com/vi/' . rawurlencode( $video_id ) . '/' . $quality . '.jpg';
+}
+
+/**
  * Print a post's thumbnail
+ *
+ * A video post usually has no featured image -- the writer pastes a
+ * YouTube link and moves on -- so the poster frame is tried before the
+ * generic fallback. That keeps Multimedia posts from showing a placeholder
+ * everywhere they appear: the section, the landing page, the drift wall,
+ * Mga Nakaligtaan.
  */
 function angbantayog_post_thumb( $post_id, $size = 'angbantayog-featured', $fallback_index = 0, $alt = '' ) {
 	if ( has_post_thumbnail( $post_id ) ) {
 		echo get_the_post_thumbnail( $post_id, $size, array( 'alt' => esc_attr( $alt ) ) );
-	} else {
+		return;
+	}
+
+	$video = angbantayog_youtube_id( $post_id );
+	if ( $video ) {
 		printf(
-			'<img src="%s" alt="%s" loading="lazy" />',
-			esc_url( angbantayog_fallback_thumb( $fallback_index ) ),
+			'<img src="%s" data-yt-fallback="%s" alt="%s" loading="lazy" />',
+			esc_url( angbantayog_youtube_thumb( $video ) ),
+			esc_url( angbantayog_youtube_thumb( $video, 'hqdefault' ) ),
 			esc_attr( $alt ? $alt : get_the_title( $post_id ) )
 		);
+		return;
 	}
+
+	printf(
+		'<img src="%s" alt="%s" loading="lazy" />',
+		esc_url( angbantayog_fallback_thumb( $fallback_index ) ),
+		esc_attr( $alt ? $alt : get_the_title( $post_id ) )
+	);
 }
 
 /**
@@ -1618,10 +1668,15 @@ function angbantayog_drift_wall( $query, $per_card = 9 ) {
 			);
 		}
 
+		// First category only. A post filed under three of them produces
+		// "ISPORTS, KOLUM, OPINYON", which wraps to two lines and swamps a
+		// 190px card.
+		$labels = angbantayog_badge_labels( get_the_ID() );
+
 		$items[] = array(
 			'url'   => get_permalink(),
 			'title' => get_the_title(),
-			'label' => implode( ', ', angbantayog_badge_labels( get_the_ID() ) ),
+			'label' => reset( $labels ),
 			'thumb' => $thumb,
 		);
 		$i++;

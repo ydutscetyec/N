@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 500" width="700" height="500" role="img" aria-label="Ang Bantayog">
+  <rect width="700" height="500" fill="#f5efe8"/>
+  <g fill="none" stroke="#9b0e09" stroke-opacity=".10" stroke-width="2">
+    <path d="M-60 192 L760 32"/>
+    <path d="M-60 302 L760 142"/>
+    <path d="M-60 412 L760 252"/>
+    <path d="M-60 522 L760 362"/>
+  </g>
+  <g transform="translate(350 236)">
+    <circle r="62" fill="none" stroke="#9b0e09" stroke-opacity=".22" stroke-width="3"/>
+    <circle r="48" fill="none" stroke="#ffc000" stroke-opacity=".5" stroke-width="2"/>
+    <path d="M-23 14 L-23 -16 L0 -26 L23 -16 L23 14 Z" fill="#9b0e09" fill-opacity=".20"/>
+    <path d="M-23 -16 L0 -26 L23 -16" fill="none" stroke="#9b0e09" stroke-opacity=".32" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="-7" y="-4" width="14" height="18" fill="#f5efe8"/>
+  </g>
+  <rect x="294" y="330" width="112" height="4" fill="#ffc000" fill-opacity=".75"/>
+  <text x="350" y="366" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif"
+        font-size="19" letter-spacing="5" fill="#9b0e09" fill-opacity=".45">ANG BANTAYOG</text>
+</svg>

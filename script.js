@@ -576,3 +576,62 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 })();
+
+/* -------------------------------------------------------------------------
+   YouTube poster frames
+   -------------------------------------------------------------------------
+   Two jobs. First, maxresdefault only exists for videos uploaded above
+   720p; YouTube answers the rest with a placeholder, so any image that
+   fails or comes back at YouTube's 120x90 "no thumbnail" size is swapped
+   for hqdefault, which exists for every video.
+
+   Second, the Multimedia poster is a button, not a player. The iframe is
+   built on click, so the homepage does not pull in the YouTube player for
+   a video most readers never start.
+   ------------------------------------------------------------------------- */
+(function () {
+  'use strict';
+
+  function fallback(img) {
+    var alt = img.getAttribute('data-yt-fallback');
+    if (!alt || img.src === alt) { return; }
+    img.removeAttribute('data-yt-fallback');
+    img.src = alt;
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+
+    document.querySelectorAll('img[data-yt-fallback]').forEach(function (img) {
+      img.addEventListener('error', function () { fallback(img); });
+
+      // Two misses to catch. A missing maxresdefault is usually served as
+      // a real 120x90 image rather than a 404, so it loads successfully
+      // and never fires 'error'. And a thumbnail that did 404 has already
+      // failed by the time this listener is attached, so the event is
+      // long gone -- that one shows up as complete with no width.
+      var check = function () {
+        if (!img.naturalWidth || img.naturalWidth <= 120) { fallback(img); }
+      };
+      if (img.complete) { check(); } else { img.addEventListener('load', check); }
+    });
+
+    document.querySelectorAll('.yt-facade').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var id = button.getAttribute('data-yt');
+        if (!id) { return; }
+
+        var frame = document.createElement('iframe');
+        frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) +
+                    '?autoplay=1&rel=0';
+        frame.title = button.getAttribute('aria-label') || '';
+        frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; ' +
+                      'gyroscope; picture-in-picture; web-share';
+        frame.allowFullscreen = true;
+        frame.setAttribute('frameborder', '0');
+
+        button.replaceWith(frame);
+        frame.focus();
+      });
+    });
+  });
+})();
