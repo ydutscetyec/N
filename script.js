@@ -583,13 +583,25 @@ document.addEventListener("DOMContentLoaded", function () {
       // Ran one past the last card. The clones mean this looks exactly
       // like the start, so once the animation lands, jump back to it with
       // no transition and the loop reads as endless.
-      var settle = function () {
+      var guard;
+      var settle = function (event) {
+        // transitionend bubbles, and the cards carry their own reveal
+        // transitions. Without this check a card finishing its fade
+        // during the wrap fires this early and the row snaps back
+        // mid-slide.
+        if (event && (event.target !== track || event.propertyName !== 'transform')) { return; }
+        clearTimeout(guard);
         track.removeEventListener('transitionend', settle);
         index = 0;
         place(0, true);
         markDots(dots, 0);
       };
       track.addEventListener('transitionend', settle);
+
+      // If the transition never completes -- interrupted, or the tab was
+      // backgrounded mid-slide -- the slider would be stranded one past
+      // the end and the next step would scroll into empty space.
+      guard = setTimeout(settle, 1200);
     }
 
     player = autoplay(root, advance, delay, stops > 1);
