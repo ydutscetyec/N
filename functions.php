@@ -389,7 +389,10 @@ add_filter( 'nav_menu_css_class', 'angbantayog_mark_current_menu_items', 10, 2 )
  * fatal on the missing key -- which is exactly what happened when 'thumb'
  * became 'img'. Bump this whenever the array below gains or loses a key.
  */
-define( 'ANGBANTAYOG_NAV_CACHE', 'angbantayog_nav_panels_v2' );
+// v3: entries that used to carry img => null now carry a poster frame.
+// The key is versioned so a warm cache from the old shape is ignored
+// rather than served for the next ten minutes.
+define( 'ANGBANTAYOG_NAV_CACHE', 'angbantayog_nav_panels_v3' );
 
 /**
  * Latest posts for a section's hover panel.
@@ -424,6 +427,7 @@ function angbantayog_nav_panel_posts( $slug, $limit = 3 ) {
 			'no_found_rows'       => true,
 		) );
 
+		$n = 0;
 		foreach ( $query->posts as $entry ) {
 			// 'medium' rather than 'thumbnail': these are displayed around
 			// 300px wide now, and 150px would be visibly soft. The markup is
@@ -435,15 +439,34 @@ function angbantayog_nav_panel_posts( $slug, $limit = 3 ) {
 			$thumb_id = get_post_thumbnail_id( $entry );
 			$src      = $thumb_id ? wp_get_attachment_image_src( $thumb_id, 'medium' ) : false;
 
+			if ( $src ) {
+				$img = array( 'url' => $src[0], 'w' => $src[1], 'h' => $src[2] );
+			} else {
+				/*
+				 * This panel builds its markup by hand, so it never saw the
+				 * poster-frame fallback in angbantayog_post_thumb(). Multimedia
+				 * posts are a pasted YouTube link with no featured image, which
+				 * left the whole panel as three empty grey boxes.
+				 */
+				$video = angbantayog_youtube_id( $entry->ID );
+				if ( $video ) {
+					$img = array(
+						'url'      => angbantayog_youtube_thumb( $video ),
+						'w'        => 1280,
+						'h'        => 720,
+						'fallback' => angbantayog_youtube_thumb( $video, 'hqdefault' ),
+					);
+				} else {
+					$img = array( 'url' => angbantayog_fallback_thumb( $n ), 'w' => 700, 'h' => 500 );
+				}
+			}
+
 			$items[] = array(
 				'title' => get_the_title( $entry ),
 				'url'   => get_permalink( $entry ),
-				'img'   => $src ? array(
-					'url' => $src[0],
-					'w'   => $src[1],
-					'h'   => $src[2],
-				) : null,
+				'img'   => $img,
 			);
+			$n++;
 		}
 	}
 
@@ -452,6 +475,50 @@ function angbantayog_nav_panel_posts( $slug, $limit = 3 ) {
 
 	return $items;
 }
+
+/**
+ * A usable title for a post that was published without one.
+ *
+ * A video post is often filed by pasting a YouTube link and saving, which
+ * leaves the title empty; the card then renders as a blank box. WordPress
+ * stores the oEmbed response in post meta, and YouTube's response carries
+ * the video's own title, so that is read back rather than invented. Falls
+ * back to a plain label when there is nothing to read.
+ *
+ * Deliberately does not call get_the_title(), which is filtered below and
+ * would recurse.
+ */
+function angbantayog_entry_title( $post_id ) {
+	foreach ( (array) get_post_meta( $post_id ) as $key => $values ) {
+		if ( 0 !== strpos( $key, '_oembed_' ) ) {
+			continue;
+		}
+		$html = is_array( $values ) ? reset( $values ) : $values;
+		if ( is_string( $html ) && preg_match( '/title="([^"]+)"/', $html, $m ) ) {
+			return wp_specialchars_decode( $m[1], ENT_QUOTES );
+		}
+	}
+	return __( '(Walang pamagat)', 'ang-bantayog' );
+}
+
+/**
+ * Give untitled posts something to show, everywhere at once.
+ *
+ * Hooking the_title covers every template and the nav panels in one go,
+ * rather than patching each card. Front end only, and only real posts:
+ * the editor must keep seeing an empty title as empty, or there is no
+ * cue left that it needs filling in.
+ */
+function angbantayog_fallback_title( $title, $post_id = 0 ) {
+	if ( '' !== trim( (string) $title ) || ! $post_id || is_admin() ) {
+		return $title;
+	}
+	if ( 'post' !== get_post_type( $post_id ) ) {
+		return $title;
+	}
+	return angbantayog_entry_title( $post_id );
+}
+add_filter( 'the_title', 'angbantayog_fallback_title', 10, 2 );
 
 /**
  * One card in a nav panel.
@@ -465,8 +532,11 @@ function angbantayog_nav_post_card( $entry ) {
 
 	if ( ! empty( $entry['img'] ) ) {
 		$media = sprintf(
-			'<img data-nav-src="%s" width="%d" height="%d" alt="" decoding="async">',
+			'<img data-nav-src="%s"%s width="%d" height="%d" alt="" decoding="async">',
 			esc_url( $entry['img']['url'] ),
+			// maxresdefault does not exist for every video; script.js drops
+			// to hqdefault when the first one 404s or comes back as a stub.
+			empty( $entry['img']['fallback'] ) ? '' : sprintf( ' data-yt-fallback="%s"', esc_url( $entry['img']['fallback'] ) ),
 			(int) $entry['img']['w'],
 			(int) $entry['img']['h']
 		);

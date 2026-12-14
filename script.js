@@ -701,7 +701,16 @@ document.addEventListener("DOMContentLoaded", function () {
       var check = function () {
         if (!img.naturalWidth || img.naturalWidth <= 120) { fallback(img); }
       };
-      if (img.complete) { check(); } else { img.addEventListener('load', check); }
+      // Only check now if there is actually a src to have loaded. Nav panel
+      // images hold their URL in data-nav-src and get it swapped in on
+      // hover, so at this point they are "complete" with zero width --
+      // checking them here would drop them to the fallback immediately and
+      // defeat the deferred loading.
+      if (img.complete && img.getAttribute('src')) {
+        check();
+      } else {
+        img.addEventListener('load', check);
+      }
     });
 
     document.querySelectorAll('.yt-facade').forEach(function (button) {
