@@ -524,6 +524,92 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  /* Napapanahon / Laganap: show a couple of headlines at a time and rotate
+     through the rest, so a short panel still surfaces every article.
+
+     Paged cross-fade rather than a translate like buildStep: these items
+     are stacked vertically and their heights vary with how many lines the
+     headline wraps to, so sliding by a measured pixel step would drift.
+     Pages are absolutely stacked and the wrapper is pinned to the tallest
+     of them, which keeps the column from jumping as pages change. */
+  function buildSideRotator(panel) {
+    var perPage = parseInt(panel.getAttribute('data-side-rotator'), 10) || 2;
+    var delay   = parseInt(panel.getAttribute('data-autoplay'), 10) || 0;
+    var items   = Array.prototype.slice.call(panel.children).filter(function (el) {
+      return el.classList && el.classList.contains('side-item');
+    });
+    // Nothing to rotate through: leave the markup exactly as the server sent it.
+    if (items.length <= perPage) { return; }
+
+    var wrap = document.createElement('div');
+    wrap.className = 'side-rot';
+
+    var pages = [];
+    for (var i = 0; i < items.length; i += perPage) {
+      var page = document.createElement('div');
+      page.className = 'side-rot__page';
+      items.slice(i, i + perPage).forEach(function (item) { page.appendChild(item); });
+      wrap.appendChild(page);
+      pages.push(page);
+    }
+
+    var nav = document.createElement('div');
+    nav.className = 'side-rot__dots';
+    var dots = pages.map(function (_, n) {
+      var dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'side-rot__dot';
+      dot.setAttribute('aria-label', 'Pahina ' + (n + 1) + ' ng ' + pages.length);
+      nav.appendChild(dot);
+      return dot;
+    });
+
+    panel.appendChild(wrap);
+    panel.appendChild(nav);
+
+    var index = 0;
+
+    function show(n) {
+      index = (n + pages.length) % pages.length;
+      pages.forEach(function (page, p) {
+        var on = p === index;
+        page.classList.toggle('is-on', on);
+        // visibility, not display: a hidden page keeps its layout box so it
+        // can still be measured, while dropping out of the tab order.
+        page.setAttribute('aria-hidden', on ? 'false' : 'true');
+      });
+      markDots(dots, index);
+    }
+
+    /* Pin the wrapper to the tallest page. Measured, not guessed: a page
+       holding two three-line headlines is far taller than one holding two
+       one-liners, and letting the column resize under the reader is worse
+       than a little dead space. */
+    function sizeWrap() {
+      var tallest = 0;
+      pages.forEach(function (page) { tallest = Math.max(tallest, page.offsetHeight); });
+      if (tallest > 0) { wrap.style.height = tallest + 'px'; }
+    }
+
+    var player = autoplay(panel, function () { show(index + 1); }, delay, pages.length > 1, true);
+
+    dots.forEach(function (dot, n) {
+      dot.addEventListener('click', function () { show(n); player.start(); });
+    });
+
+    var resizing;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizing);
+      resizing = setTimeout(sizeWrap, 150);
+    });
+
+    show(0);
+    sizeWrap();
+    // Thumbnails usually have no intrinsic size yet at DOMContentLoaded, so
+    // the first measurement can be short. Take it again once they land.
+    window.addEventListener('load', sizeWrap, { once: true });
+  }
+
   /* One panel at a time: lead, isports, and the Opinyon/Lathalain columns. */
   function buildPanels(root, slides, track, dots, buttons) {
     var delay = parseInt(root.getAttribute('data-autoplay'), 10) || 0;
@@ -658,6 +744,8 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Mga Nakaligtaan.
+    document.querySelectorAll('[data-side-rotator]').forEach(buildSideRotator);
+
     document.querySelectorAll('[data-row-slider]').forEach(function (root) {
       var track = root.querySelector('.row-slider__track');
       if (!track) { return; }

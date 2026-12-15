@@ -393,7 +393,7 @@ $nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) :
 						<button class="tabs__btn is-active" role="tab" aria-selected="true" aria-controls="tab-bago" id="btn-bago"><?php esc_html_e( 'Napapanahon', 'ang-bantayog' ); ?></button>
 						<button class="tabs__btn" role="tab" aria-selected="false" aria-controls="tab-laganap" id="btn-laganap"><?php esc_html_e( 'Laganap', 'ang-bantayog' ); ?></button>
 					</div>
-					<div class="tabs__panel is-active" id="tab-bago" role="tabpanel" aria-labelledby="btn-bago">
+					<div class="tabs__panel is-active" id="tab-bago" role="tabpanel" aria-labelledby="btn-bago" data-side-rotator="2" data-autoplay="4500">
 						<?php if ( $bago->have_posts() ) : $i = 1; while ( $bago->have_posts() ) : $bago->the_post(); ?>
 							<article class="side-item">
 								<a class="side-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php angbantayog_post_thumb( get_the_ID(), 'thumbnail', $i, '' ); ?></a>
@@ -406,7 +406,7 @@ $nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) :
 							<p class="empty"><?php esc_html_e( 'I-check ang "Napapanahon" sa post editor para lumabas dito.', 'ang-bantayog' ); ?></p>
 						<?php endif; ?>
 					</div>
-					<div class="tabs__panel" id="tab-laganap" role="tabpanel" aria-labelledby="btn-laganap" hidden>
+					<div class="tabs__panel" id="tab-laganap" role="tabpanel" aria-labelledby="btn-laganap" data-side-rotator="2" data-autoplay="4500" hidden>
 						<?php if ( $laganap->have_posts() ) : $i = 2; while ( $laganap->have_posts() ) : $laganap->the_post(); ?>
 							<article class="side-item">
 								<a class="side-item__media" href="<?php the_permalink(); ?>" tabindex="-1" aria-hidden="true"><?php angbantayog_post_thumb( get_the_ID(), 'thumbnail', $i, '' ); ?></a>
