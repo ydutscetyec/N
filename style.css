@@ -2476,8 +2476,14 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
    change instead of resizing under the reader.
    ============================================================ */
 
-.side-rot { position: relative; }
+/* overflow hidden is load-bearing: pages travel a full page-height in and
+   out, and without it the one on its way down is drawn over the weather
+   banner below. */
+.side-rot { position: relative; overflow: hidden; }
 
+/* Parked above the opening, with NO transition. That is what makes the
+   cycle work: a page that has finished leaving is snapped back up here
+   instantly and invisibly, ready to come down again next time round. */
 .side-rot__page {
   position: absolute;
   top: 0;
@@ -2486,18 +2492,36 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   display: flex;
   flex-direction: column;
   gap: 14px;
+  transform: translateY(-100%);
   opacity: 0;
   /* visibility, not display: the page keeps a layout box so it can still be
      measured, but its links drop out of the tab order while hidden. */
   visibility: hidden;
-  transition: opacity .5s ease, visibility 0s linear .5s;
 }
 
+/* Everything moves the same way, downward: the incoming page drops in from
+   above as the outgoing one drops out of the bottom. */
 .side-rot__page.is-on {
+  transform: translateY(0);
   opacity: 1;
   visibility: visible;
-  transition: opacity .5s ease, visibility 0s;
+  transition: transform .62s cubic-bezier(.33, 1, .68, 1), opacity .34s ease;
 }
+
+.side-rot__page.is-out {
+  transform: translateY(100%);
+  opacity: 0;
+  visibility: visible;
+  /* Opacity runs well ahead of the travel on the way out. At a matched
+     duration both pages are legible at once for most of the slide and the
+     overlap reads as clutter; clearing the old one early leaves the
+     incoming headlines to be read against an empty column. */
+  transition: transform .62s cubic-bezier(.33, 1, .68, 1), opacity .26s ease;
+}
+
+/* Used for the very first paint, so the opening page is simply there
+   rather than sliding in as the reader arrives. */
+.side-rot.is-instant .side-rot__page { transition: none !important; }
 
 .side-rot__dots {
   display: flex;
@@ -2532,7 +2556,10 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* autoplay() already refuses to run; drop the fade too so switching
-     pages by dot is instant rather than a slow dissolve. */
-  .side-rot__page { transition: none; }
+  /* autoplay() already refuses to tick; make a dot press an instant swap
+     rather than a long slide. */
+  .side-rot__page,
+  .side-rot__page.is-on,
+  .side-rot__page.is-out { transition: none; }
+  .side-rot__page.is-out { visibility: hidden; }
 }

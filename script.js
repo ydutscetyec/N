@@ -568,9 +568,18 @@ document.addEventListener("DOMContentLoaded", function () {
     panel.appendChild(nav);
 
     var index = 0;
+    var parkTimer = null;
 
-    function show(n) {
+    function show(n, animate) {
+      var previous = index;
       index = (n + pages.length) % pages.length;
+      if (previous === index && animate) { return; }
+
+      // A page still on its way out from the last tick: drop it now, or it
+      // would sit at the bottom of the window forever.
+      clearTimeout(parkTimer);
+      pages.forEach(function (page) { page.classList.remove('is-out'); });
+
       pages.forEach(function (page, p) {
         var on = p === index;
         page.classList.toggle('is-on', on);
@@ -578,6 +587,19 @@ document.addEventListener("DOMContentLoaded", function () {
         // can still be measured, while dropping out of the tab order.
         page.setAttribute('aria-hidden', on ? 'false' : 'true');
       });
+
+      if (animate && previous !== index) {
+        pages[previous].classList.add('is-out');
+        // Once it has left, strip the class. The parked state carries no
+        // transition, so the page snaps back above the opening instantly
+        // and invisibly, ready for its next turn. A timer rather than
+        // transitionend: that event does not fire at all if the tab is
+        // backgrounded mid-slide, and the page would never be reset.
+        parkTimer = setTimeout(function () {
+          pages[previous].classList.remove('is-out');
+        }, 700);
+      }
+
       markDots(dots, index);
     }
 
@@ -591,10 +613,10 @@ document.addEventListener("DOMContentLoaded", function () {
       if (tallest > 0) { wrap.style.height = tallest + 'px'; }
     }
 
-    var player = autoplay(panel, function () { show(index + 1); }, delay, pages.length > 1, true);
+    var player = autoplay(panel, function () { show(index + 1, true); }, delay, pages.length > 1, true);
 
     dots.forEach(function (dot, n) {
-      dot.addEventListener('click', function () { show(n); player.start(); });
+      dot.addEventListener('click', function () { show(n, true); player.start(); });
     });
 
     var resizing;
@@ -603,7 +625,13 @@ document.addEventListener("DOMContentLoaded", function () {
       resizing = setTimeout(sizeWrap, 150);
     });
 
-    show(0);
+    // First paint with transitions off, so the opening page is simply
+    // present instead of sliding in while the reader is still arriving.
+    wrap.classList.add('is-instant');
+    show(0, false);
+    void wrap.offsetHeight;
+    wrap.classList.remove('is-instant');
+
     sizeWrap();
     // Thumbnails usually have no intrinsic size yet at DOMContentLoaded, so
     // the first measurement can be short. Take it again once they land.
