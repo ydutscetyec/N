@@ -2895,3 +2895,7 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   .ab-search__results { max-height: 70vh; }
   .ab-search__thumb { width: 44px; height: 33px; }
 }
+
+/* A cell with only this week's change and no absolute price: the delta
+   becomes the headline figure, so it carries the weight the price would. */
+.oil__cell--delta-only .oil__delta { font-size: .78rem; padding: 3px 9px; }

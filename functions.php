@@ -2028,13 +2028,22 @@ function angbantayog_local_fuel() {
  * the editor left it blank.
  */
 function angbantayog_fuel_cell( $label, $price, $delta ) {
-	if ( '' === trim( (string) $price ) ) {
+	$has_price = '' !== trim( (string) $price );
+	$has_delta = '' !== trim( (string) $delta ) && is_numeric( $delta );
+
+	/* A change on its own is enough to render. The weekly adjustment is
+	   what the paper actually reports -- "diesel down P4.00" -- and the
+	   DOE sets it nationwide, so an editor can fill it in the moment it is
+	   announced. The absolute pump price varies by region and means
+	   hunting down the DOE's Mindanao PDF, which should not be the price
+	   of showing this week's news. */
+	if ( ! $has_price && ! $has_delta ) {
 		return '';
 	}
 
 	$dir  = '';
 	$mark = '';
-	if ( '' !== trim( (string) $delta ) && is_numeric( $delta ) ) {
+	if ( $has_delta ) {
 		$delta = (float) $delta;
 		if ( $delta > 0 ) {
 			$dir  = 'up';
@@ -2052,9 +2061,11 @@ function angbantayog_fuel_cell( $label, $price, $delta ) {
 
 	ob_start();
 	?>
-	<div class="oil__cell">
+	<div class="oil__cell<?php echo $has_price ? '' : ' oil__cell--delta-only'; ?>">
 		<span class="oil__label"><?php echo esc_html( $label ); ?></span>
-		<span class="oil__value">&#8369;<?php echo esc_html( number_format( (float) $price, 2 ) ); ?></span>
+		<?php if ( $has_price ) : ?>
+			<span class="oil__value">&#8369;<?php echo esc_html( number_format( (float) $price, 2 ) ); ?></span>
+		<?php endif; ?>
 		<?php if ( $dir ) : ?>
 			<span class="oil__delta oil__delta--<?php echo esc_attr( $dir ); ?>">
 				<span aria-hidden="true"><?php echo 'up' === $dir ? '&#9650;' : ( 'down' === $dir ? '&#9660;' : '&#8212;' ); ?></span>
@@ -2273,7 +2284,7 @@ function angbantayog_oil_settings_page() {
 									name="<?php echo esc_attr( $n ); ?>[<?php echo esc_attr( $key ); ?>_d]"
 									value="<?php echo esc_attr( $v[ $key . '_d' ] ); ?>">
 							</label>
-							<p class="description"><?php esc_html_e( 'Iwanang blangko ang presyo upang itago ang gasolinang ito. Negatibo = rollback (hal. -4.00).', 'ang-bantayog' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Sapat na ang "Taas / baba" kahit walang presyo — lalabas ang pagbabago mismo. Negatibo = rollback (hal. -4.00). Iwanang blangko ang dalawa upang itago ang gasolinang ito.', 'ang-bantayog' ); ?></p>
 						</td>
 					</tr>
 				<?php endforeach; ?>
