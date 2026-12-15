@@ -147,6 +147,16 @@ function angbantayog_scripts() {
 		'before'
 	);
 
+	/* Live search. rest_url() is what builds this, not a hand-written path:
+	   pretty permalinks are off on this install, so the real endpoint is
+	   ?rest_route=/angbantayog/v1/search and a literal /wp-json/ URL would
+	   404. The JS appends the term with URLSearchParams for the same reason. */
+	wp_add_inline_script(
+		'ang-bantayog-script',
+		'window.angBantayogSearchUrl = ' . wp_json_encode( esc_url_raw( rest_url( 'angbantayog/v1/search' ) ) ) . ';',
+		'before'
+	);
+
 }
 add_action( 'wp_enqueue_scripts', 'angbantayog_scripts' );
 
@@ -2103,6 +2113,7 @@ function angbantayog_oil_strip_html() {
 			<?php if ( $crude ) : ?>
 				<div class="oil__group oil__group--crude">
 					<p class="oil__group-title">
+						<span class="oil__live" aria-hidden="true"></span>
 						<?php esc_html_e( 'Pandaigdigang krudo', 'ang-bantayog' ); ?>
 						<span class="oil__asof"><?php esc_html_e( 'USD / bariles', 'ang-bantayog' ); ?></span>
 					</p>
@@ -2270,4 +2281,93 @@ function angbantayog_oil_settings_page() {
 		</form>
 	</div>
 	<?php
+}
+
+/* ============================================================
+   LIVE SEARCH SUGGESTIONS
+
+   A small endpoint of its own rather than core's /wp/v2/search,
+   because the suggestions need a thumbnail, the category badges and
+   -- importantly -- the same title fallback the rest of the theme
+   uses. Several multimedia posts have no title in WordPress and
+   core's search would return them as blank rows.
+   ============================================================ */
+
+const ANGBANTAYOG_SEARCH_MAX = 6;
+
+function angbantayog_register_search_route() {
+	register_rest_route(
+		'angbantayog/v1',
+		'/search',
+		array(
+			'methods'             => 'GET',
+			'callback'            => 'angbantayog_search_route',
+			'permission_callback' => '__return_true',
+			'args'                => array(
+				'q' => array(
+					'required'          => true,
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+}
+add_action( 'rest_api_init', 'angbantayog_register_search_route' );
+
+function angbantayog_search_route( WP_REST_Request $request ) {
+	$term = trim( (string) $request->get_param( 'q' ) );
+
+	// Two characters is the floor: a single letter matches most of the
+	// archive and the dropdown becomes noise rather than a shortcut.
+	if ( mb_strlen( $term ) < 2 ) {
+		return new WP_REST_Response( array( 'items' => array(), 'term' => $term ), 200 );
+	}
+
+	$query = new WP_Query(
+		array(
+			's'                   => $term,
+			'post_type'           => 'post',
+			'post_status'         => 'publish',
+			'posts_per_page'      => ANGBANTAYOG_SEARCH_MAX,
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+			'orderby'             => 'relevance',
+		)
+	);
+
+	$items = array();
+
+	foreach ( $query->posts as $post ) {
+		$thumb = '';
+		if ( has_post_thumbnail( $post->ID ) ) {
+			$thumb = (string) get_the_post_thumbnail_url( $post->ID, 'thumbnail' );
+		} else {
+			$video = function_exists( 'angbantayog_youtube_id' ) ? angbantayog_youtube_id( $post->ID ) : '';
+			if ( $video ) {
+				$thumb = angbantayog_youtube_thumb( $video, 'mqdefault' );
+			}
+		}
+
+		$items[] = array(
+			'id'    => $post->ID,
+			// Same fallback the cards use, so an untitled video does not
+			// come back as an empty row.
+			'title' => wp_strip_all_tags( angbantayog_entry_title( $post->ID ) ),
+			'link'  => get_permalink( $post->ID ),
+			'cats'  => implode( ', ', angbantayog_badge_labels( $post->ID ) ),
+			'date'  => get_the_date( 'M j, Y', $post->ID ),
+			'thumb' => $thumb,
+		);
+	}
+
+	wp_reset_postdata();
+
+	return new WP_REST_Response(
+		array(
+			'items' => $items,
+			'term'  => $term,
+			'all'   => get_search_link( $term ),
+		),
+		200
+	);
 }

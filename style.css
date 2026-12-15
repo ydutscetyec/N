@@ -2581,66 +2581,119 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
 
 /* ============================================================
    39. PRESYO NG LANGIS (oil price strip)
-   Full-width bar under the weather banner. Two groups -- locally
-   entered pump prices and live world crude -- separated by a rule,
-   wrapping onto their own lines on narrow screens.
+   Full-width bar under the weather banner. Each figure is a chip so
+   the numbers read as data rather than as a sentence, and the two
+   groups -- locally entered pump prices, live world crude -- are
+   told apart by their headings rather than by colour alone.
    ============================================================ */
 
 .oil {
   margin-top: var(--gap-band, 22px);
-  background: var(--surface-2);
+  /* A wash of brand colour from the left rather than a flat grey slab:
+     it ties the strip to the masthead and gives the eye a starting
+     point, without competing with the article cards underneath. */
+  background:
+    linear-gradient(90deg,
+      rgba(103, 49, 141, .09) 0%,
+      rgba(162, 115, 204, .05) 38%,
+      rgba(162, 115, 204, 0) 72%),
+    var(--surface);
   border-block: 1px solid var(--line);
+}
+[data-theme="dark"] .oil {
+  background:
+    linear-gradient(90deg,
+      rgba(162, 115, 204, .16) 0%,
+      rgba(162, 115, 204, .07) 38%,
+      rgba(162, 115, 204, 0) 72%),
+    var(--surface);
 }
 
 .oil__inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 22px;
-  padding-block: 12px;
+  gap: 12px 20px;
+  padding-block: 14px;
 }
 
 .oil__head {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding-right: 18px;
-  border-right: 1px solid var(--line);
+  border-right: 2px solid var(--lilac);
 }
-.oil__icon { width: 18px; height: 18px; flex: none; color: var(--brand); }
+.oil__icon { width: 20px; height: 20px; flex: none; color: var(--brand); }
 .oil__title {
   font-family: var(--nav);
-  font-size: .72rem;
+  font-size: .74rem;
   font-weight: 700;
-  letter-spacing: .12em;
+  letter-spacing: .14em;
   text-transform: uppercase;
   color: var(--brand);
 }
 
 .oil__group { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.oil__group--crude { padding-left: 22px; border-left: 1px solid var(--line); }
 
 .oil__group-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
   margin: 0;
   font-family: var(--nav);
-  font-size: .6rem;
+  font-size: .58rem;
   font-weight: 700;
-  letter-spacing: .09em;
+  letter-spacing: .1em;
   text-transform: uppercase;
-  line-height: 1.35;
+  line-height: 1.4;
   color: var(--ink-soft);
 }
-.oil__asof { display: block; font-weight: 400; letter-spacing: .04em; text-transform: none; }
+.oil__asof {
+  flex-basis: 100%;
+  font-weight: 400;
+  letter-spacing: .03em;
+  text-transform: none;
+  font-size: .62rem;
+}
 
-.oil__cells { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+/* The crude figures really are live, so say so. */
+.oil__live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1e7a4a;
+  box-shadow: 0 0 0 0 rgba(30, 122, 74, .55);
+  animation: oilPulse 2.4s ease-out infinite;
+}
+[data-theme="dark"] .oil__live { background: #5fc08e; box-shadow: 0 0 0 0 rgba(95, 192, 142, .5); }
+@keyframes oilPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(30, 122, 74, .5); }
+  70%  { box-shadow: 0 0 0 7px rgba(30, 122, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(30, 122, 74, 0); }
+}
 
-.oil__cell { display: flex; align-items: baseline; gap: 6px; }
+.oil__cells { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Chips. Giving each price its own surface is what stops the row
+   reading as one undifferentiated line of text. */
+.oil__cell {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 5px 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+}
 
 .oil__label {
   font-family: var(--nav);
-  font-size: .64rem;
+  font-size: .58rem;
   font-weight: 700;
-  letter-spacing: .06em;
+  letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
@@ -2649,8 +2702,9 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   font-family: var(--display);
   font-size: 1.02rem;
   font-weight: 800;
+  line-height: 1.1;
   color: var(--ink);
-  /* Tabular figures: without them the numbers jitter sideways every time
+  /* Tabular figures: without them the digits jitter sideways every time
      the crude quote refreshes in place. */
   font-variant-numeric: tabular-nums;
 }
@@ -2659,38 +2713,187 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   display: inline-flex;
   align-items: baseline;
   gap: 3px;
-  font-size: .68rem;
+  padding: 2px 7px;
+  font-size: .62rem;
   font-weight: 700;
+  line-height: 1.3;
+  border-radius: 999px;
   font-variant-numeric: tabular-nums;
 }
 /* A rise in fuel is bad news and a rollback is good news, which is the
-   opposite of a stock ticker -- so up is the warning colour here, not
-   the success one. */
-.oil__delta--up   { color: var(--alert); }
-.oil__delta--down { color: #1e7a4a; }
-.oil__delta--flat { color: var(--ink-soft); }
+   opposite of a stock ticker -- so up is the warning colour here. */
+.oil__delta--up   { color: var(--alert); background: rgba(167, 44, 44, .10); }
+.oil__delta--down { color: #1a6b41;      background: rgba(30, 122, 74, .12); }
+.oil__delta--flat { color: var(--ink-soft); background: var(--surface-2); }
 
-[data-theme="dark"] .oil__delta--down { color: #5fc08e; }
-[data-theme="dark"] .oil__delta--up   { color: #e97b7b; }
+[data-theme="dark"] .oil__delta--up   { color: #e97b7b; background: rgba(233, 123, 123, .14); }
+[data-theme="dark"] .oil__delta--down { color: #5fc08e; background: rgba(95, 192, 142, .14); }
 
 .oil__credit {
   margin: 0 0 0 auto;
   font-size: .58rem;
-  line-height: 1.4;
+  line-height: 1.45;
+  text-align: right;
   color: var(--ink-soft);
 }
-.oil__credit a { text-decoration: underline; }
+.oil__credit a { text-decoration: underline; color: var(--ink-soft); }
+.oil__credit a:hover { color: var(--brand); }
 
 /* Refreshing in place should be quiet, not a flash of rearranged text. */
-.oil.is-updating .oil__cells { opacity: .45; transition: opacity .2s ease; }
+.oil.is-updating .oil__cells { opacity: .5; transition: opacity .2s ease; }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .oil__head { width: 100%; padding-right: 0; border-right: 0; }
-  .oil__group--crude { padding-left: 0; border-left: 0; }
-  .oil__group { width: 100%; }
-  .oil__credit { margin-left: 0; }
+  .oil__group { width: 100%; align-items: flex-start; }
+  .oil__credit { margin-left: 0; text-align: left; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .oil.is-updating .oil__cells { transition: none; }
+  .oil__live { animation: none; }
+}
+
+/* ============================================================
+   40. LIVE SEARCH
+   The field and its suggestion list. The list is positioned against
+   the form, so the form is the containing block -- the nav panel it
+   sits in must not clip it.
+   ============================================================ */
+
+.ab-search { position: relative; }
+
+.ab-search__row { display: flex; align-items: stretch; gap: 0; }
+
+.ab-search__field {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px;
+  font-family: var(--body);
+  font-size: .9rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.ab-search__field::placeholder { color: var(--ink-soft); }
+.ab-search__field:focus-visible,
+.ab-search__go:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+
+.ab-search__go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  cursor: pointer;
+  transition: opacity .2s ease;
+}
+.ab-search__go:hover { opacity: .88; }
+
+.ab-search__results {
+  position: absolute;
+  /* .navbar is position:sticky with z-index 90, which makes it a stacking
+     context -- so this value only orders the list against its siblings
+     inside the bar. The bar's own 90 is what lifts it over the articles. */
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 30px rgba(20, 18, 23, .16);
+}
+[data-theme="dark"] .ab-search__results { box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+
+/* Dimmed while a request is out, so a slow connection does not look frozen
+   or, worse, look like a settled answer. */
+.ab-search__results.is-busy { opacity: .6; }
+
+.ab-search__hit {
+  display: flex;
+  gap: 10px;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+}
+.ab-search__hit:last-of-type { border-bottom: 0; }
+.ab-search__hit:hover,
+.ab-search__hit.is-active { background: var(--surface-2); }
+.ab-search__hit.is-active { box-shadow: inset 3px 0 0 var(--brand); }
+
+.ab-search__thumb {
+  flex: none;
+  width: 54px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+.ab-search__thumb--blank { border: 1px dashed var(--line); }
+
+.ab-search__hit-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+
+.ab-search__cat {
+  font-family: var(--nav);
+  font-size: .56rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+.ab-search__hit-title {
+  font-family: var(--display);
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  /* Two lines then ellipsis: a long headline must not push the next
+     suggestion off the bottom of the list. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ab-search__date { font-size: .62rem; color: var(--ink-soft); }
+
+.ab-search__none {
+  margin: 0;
+  padding: 16px 12px;
+  font-size: .8rem;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.ab-search__all {
+  display: block;
+  padding: 10px;
+  font-family: var(--nav);
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--brand);
+  background: var(--surface-2);
+  border-top: 1px solid var(--line);
+}
+.ab-search__all:hover,
+.ab-search__all.is-active { color: var(--accent-ink); background: var(--accent); }
+
+/* The panel in the nav clips by default, which would cut the list off at
+   the first row. */
+.nav__search-panel { overflow: visible; }
+
+@media (max-width: 640px) {
+  .ab-search__results { max-height: 70vh; }
+  .ab-search__thumb { width: 44px; height: 33px; }
 }

@@ -1344,3 +1344,219 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!document.hidden) { refresh(); }
   });
 })();
+
+/* ============================================================
+   LIVE SEARCH SUGGESTIONS
+   Articles appear under the field as the reader types. Enhancement
+   only: with this script absent the form still submits normally.
+   ============================================================ */
+(function () {
+  var fields = document.querySelectorAll('[data-ab-search]');
+  if (!fields.length || !window.fetch || !window.angBantayogSearchUrl) { return; }
+
+  Array.prototype.forEach.call(fields, function (field) {
+    var form    = field.closest('form');
+    var list    = form && form.querySelector('.ab-search__results');
+    var status  = form && form.querySelector('[data-ab-search-status]');
+    if (!form || !list) { return; }
+
+    var timer   = null;
+    var pending = null;   // in-flight request, so a slow early one cannot
+                          // land after a later, more specific one
+    var items   = [];
+    var active  = -1;
+    var lastTerm = '';
+
+    function say(text) { if (status) { status.textContent = text; } }
+
+    function close() {
+      list.hidden = true;
+      list.innerHTML = '';
+      items = [];
+      active = -1;
+      field.setAttribute('aria-expanded', 'false');
+      field.removeAttribute('aria-activedescendant');
+    }
+
+    function highlight(n) {
+      if (!items.length) { return; }
+      // Wraps at both ends, so Up from the first lands on the last.
+      active = (n + items.length) % items.length;
+      items.forEach(function (row, i) {
+        var on = i === active;
+        row.classList.toggle('is-active', on);
+        row.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      var row = items[active];
+      field.setAttribute('aria-activedescendant', row.id);
+      // Keep the highlighted row in view when arrowing past the fold.
+      if (row.scrollIntoView) { row.scrollIntoView({ block: 'nearest' }); }
+    }
+
+    function render(payload) {
+      list.innerHTML = '';
+      items = [];
+      active = -1;
+
+      if (!payload.items || !payload.items.length) {
+        var none = document.createElement('p');
+        none.className = 'ab-search__none';
+        none.textContent = 'Walang nahanap para sa “' + payload.term + '”.';
+        list.appendChild(none);
+        list.hidden = false;
+        field.setAttribute('aria-expanded', 'true');
+        say('Walang nahanap.');
+        return;
+      }
+
+      payload.items.forEach(function (item, i) {
+        var row = document.createElement('a');
+        row.className = 'ab-search__hit';
+        row.href = item.link;
+        row.id = list.id + '-' + i;
+        row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', 'false');
+
+        if (item.thumb) {
+          var img = document.createElement('img');
+          img.src = item.thumb;
+          img.alt = '';
+          img.loading = 'lazy';
+          img.className = 'ab-search__thumb';
+          row.appendChild(img);
+        } else {
+          var blank = document.createElement('span');
+          blank.className = 'ab-search__thumb ab-search__thumb--blank';
+          blank.setAttribute('aria-hidden', 'true');
+          row.appendChild(blank);
+        }
+
+        var body = document.createElement('span');
+        body.className = 'ab-search__hit-body';
+
+        if (item.cats) {
+          var cat = document.createElement('span');
+          cat.className = 'ab-search__cat';
+          cat.textContent = item.cats;
+          body.appendChild(cat);
+        }
+
+        var title = document.createElement('span');
+        title.className = 'ab-search__hit-title';
+        // textContent, not innerHTML: titles come back as plain text and
+        // must never be parsed as markup here.
+        title.textContent = item.title;
+        body.appendChild(title);
+
+        if (item.date) {
+          var date = document.createElement('span');
+          date.className = 'ab-search__date';
+          date.textContent = item.date;
+          body.appendChild(date);
+        }
+
+        row.appendChild(body);
+        list.appendChild(row);
+        items.push(row);
+      });
+
+      if (payload.all) {
+        var all = document.createElement('a');
+        all.className = 'ab-search__all';
+        all.href = payload.all;
+        all.id = list.id + '-all';
+        all.setAttribute('role', 'option');
+        all.setAttribute('aria-selected', 'false');
+        all.textContent = 'Tingnan ang lahat ng resulta';
+        list.appendChild(all);
+        items.push(all);
+      }
+
+      list.hidden = false;
+      field.setAttribute('aria-expanded', 'true');
+      say(payload.items.length + ' resulta.');
+    }
+
+    function look(term) {
+      if (pending) { pending.abort(); pending = null; }
+
+      if (term.length < 2) { close(); return; }
+
+      var url = new URL(window.angBantayogSearchUrl, window.location.origin);
+      // append, not set: rest_url() may already carry ?rest_route= when
+      // pretty permalinks are off, and set() would not disturb it but
+      // append keeps the intent obvious.
+      url.searchParams.append('q', term);
+
+      var controller = ('AbortController' in window) ? new AbortController() : null;
+      pending = controller;
+
+      list.classList.add('is-busy');
+
+      fetch(url.toString(), {
+        credentials: 'same-origin',
+        signal: controller ? controller.signal : undefined
+      })
+        .then(function (r) { if (!r.ok) { throw new Error('bad status'); } return r.json(); })
+        .then(function (payload) {
+          // A reply for a term the reader has already typed past is stale.
+          if (payload.term !== lastTerm) { return; }
+          render(payload);
+        })
+        .catch(function () { /* aborted or offline: leave the list as it is */ })
+        .then(function () {
+          pending = null;
+          list.classList.remove('is-busy');
+        });
+    }
+
+    field.addEventListener('input', function () {
+      var term = field.value.trim();
+      lastTerm = term;
+      clearTimeout(timer);
+      // 220ms: long enough that a typed word is one request rather than
+      // six, short enough to feel immediate.
+      timer = setTimeout(function () { look(term); }, 220);
+    });
+
+    field.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        close();
+        return;
+      }
+      if (!items.length || list.hidden) { return; }
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        highlight(active + 1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        highlight(active - 1);
+      } else if (event.key === 'Enter' && active > -1) {
+        // Only hijack Enter when a suggestion is actually highlighted;
+        // otherwise the form submits to the full results page as usual.
+        event.preventDefault();
+        items[active].click();
+      }
+    });
+
+    field.addEventListener('focus', function () {
+      if (field.value.trim().length >= 2 && list.innerHTML) {
+        list.hidden = false;
+        field.setAttribute('aria-expanded', 'true');
+      }
+    });
+
+    document.addEventListener('click', function (event) {
+      if (!form.contains(event.target)) { close(); }
+    });
+
+    form.addEventListener('focusout', function () {
+      // A tick later, so focus moving to a suggestion inside the form
+      // does not read as leaving it.
+      setTimeout(function () {
+        if (!form.contains(document.activeElement)) { close(); }
+      }, 0);
+    });
+  });
+})();
