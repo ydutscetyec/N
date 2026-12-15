@@ -890,10 +890,21 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
     border-radius: 0 !important;
 }
 
-/* Masthead wordmark. Fixed px, so it does not follow the root font-size. */
+/* Masthead wordmark.
+
+   48px suited "SDOSC Updates", which was mostly lowercase. "KISLAP ISIPAN"
+   is thirteen capitals at weight 800: measured at the same size it is
+   actually 12% NARROWER, but it carries far more visual mass, and it
+   crowded the photo collage. 36px puts it back inside the purple panel
+   while keeping it clearly dominant over the tagline -- at 32px the
+   hierarchy between the two starts to collapse.
+
+   A clamp rather than a fixed px, because the flat 48px here was
+   overriding the theme's own responsive rule further up and stopped the
+   wordmark shrinking on small screens. */
 .brand__word {
-    font-size: 48px; /* Change this number to make it smaller or larger (e.g., 1.2rem or 24px) */
-    line-height: 1.2;  /* Keeps the text tight and neat */
+    font-size: clamp(24px, 2.6vw, 36px);
+    line-height: 1.2;
 }
 
 .brand__tagline--small {
