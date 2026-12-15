@@ -857,15 +857,16 @@ function angbantayog_theme_mode_boot() {
 }
 add_action( 'wp_head', 'angbantayog_theme_mode_boot', 1 );
 
-/**
- * Point the theme's search form at real WordPress search
+/*
+ * The search form used to be hardcoded in a get_search_form filter here.
+ * It has moved to searchform.php, which WordPress picks up on its own.
+ *
+ * The filter had to go rather than be edited: get_search_form() loads
+ * searchform.php and THEN runs the filter over the result, so a filter
+ * returning its own markup silently discards the template file. That is
+ * exactly what it was doing -- the live-search markup was rendering and
+ * then being thrown away before it reached the page.
  */
-function angbantayog_search_form( $form ) {
-	return '<form class="search" role="search" method="get" action="' . esc_url( home_url( '/' ) ) . '">
-		<input id="searchInput" type="search" name="s" value="' . get_search_query() . '" placeholder="Maghanap ng artikulo" aria-label="Search articles" />
-	</form>';
-}
-add_filter( 'get_search_form', 'angbantayog_search_form' );
 
 /* -------------------------------------------------------------------------
    Relative timestamps
@@ -2348,11 +2349,22 @@ function angbantayog_search_route( WP_REST_Request $request ) {
 			}
 		}
 
+		/* get_the_title(), NOT angbantayog_entry_title(): that one is the
+		   fallback path only -- it reads a video's name out of oEmbed meta
+		   and returns "(Walang pamagat)" for everything else, so calling it
+		   directly labelled every single result as untitled. get_the_title()
+		   gives the real headline and already runs the same fallback through
+		   the the_title filter, which applies here because a REST request is
+		   not is_admin(). The explicit check below covers the case where that
+		   filter is ever unhooked. */
+		$title = wp_strip_all_tags( get_the_title( $post->ID ) );
+		if ( '' === trim( $title ) ) {
+			$title = wp_strip_all_tags( angbantayog_entry_title( $post->ID ) );
+		}
+
 		$items[] = array(
 			'id'    => $post->ID,
-			// Same fallback the cards use, so an untitled video does not
-			// come back as an empty row.
-			'title' => wp_strip_all_tags( angbantayog_entry_title( $post->ID ) ),
+			'title' => $title,
 			'link'  => get_permalink( $post->ID ),
 			'cats'  => implode( ', ', angbantayog_badge_labels( $post->ID ) ),
 			'date'  => get_the_date( 'M j, Y', $post->ID ),

@@ -181,8 +181,6 @@ html { font-size: 90%; }
 .nav__search-toggle:hover { color: var(--accent); }
 .nav__search-panel { flex: 0 1 360px; min-width: 0; margin-left: auto; padding: 0; border-top: 0; background: none; }
 .nav__search-panel[hidden] { display: none; }
-.nav__search-panel .search input { width: 100%; padding: 9px 18px; border: 1px solid var(--line); border-radius: 0; background: var(--surface-2); color: var(--ink); font: inherit; font-size: .9rem; }
-.nav__search-panel .search input:focus { outline: none; border-color: var(--accent); }
 .nav__search-panel .search input::placeholder { color: var(--ink-soft); }
 .nav__inner:has(.nav__search-panel:not([hidden])) .nav__search-toggle { margin-left: 8px; }
 
