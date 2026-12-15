@@ -57,8 +57,12 @@ $picks = new WP_Query( array(
 angbantayog_mark_used( $picks, $used );
 
 /** KUWENTONG SIKAT (Manual Selection) */
+/* Six, not five: the column is stretched to match the height of the lead
+   slider beside it, and five stories leave 121px of it empty. A sixth fills
+   that with an actual story instead of padding. WP_Query simply returns
+   fewer if fewer are ticked. */
 $sikat = new WP_Query( array(
-	'posts_per_page' => 5,
+	'posts_per_page' => 6,
 	'meta_key'       => '_angbantayog_sikat',
 	'meta_value'     => '1',
 	'orderby'        => 'date',

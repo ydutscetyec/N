@@ -267,7 +267,22 @@ html { font-size: 90%; }
 .pick-card__body .byline { color: rgba(247, 245, 250,.8); font-size: .72rem; }
 .pick-card--empty { position: static; padding: 18px; }
 .pick-card--empty .pick-card__body { position: static; background: none; color: var(--ink); padding: 0; }
-.rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* grid-auto-rows: min-content is the important part. This list is stretched
+   to match the lead slider's height, and by default the grid shared that
+   height out equally between the rows -- so a one-line headline like "Baha"
+   sat in exactly the same 106px box as a three-line one, each card padded
+   out with dead air. Now every card hugs its own content and whatever is
+   left over shows up as spacing between them, which reads as deliberate
+   rather than as five half-empty boxes. */
+.rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  grid-auto-rows: min-content;
+  align-content: space-between;
+}
 .rank { display: grid; grid-template-columns: 26px 62px minmax(0, 1fr); gap: 9px; align-items: center; padding: 7px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
 .rank__num { font-family: var(--display); font-size: 1.25rem; font-weight: 800; line-height: 1; text-align: center; color: var(--accent); }
 @supports (-webkit-text-stroke: 1px black) { .rank__num { color: transparent; -webkit-text-stroke: 1.5px var(--accent); } }
