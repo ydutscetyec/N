@@ -1195,36 +1195,52 @@ document.addEventListener("DOMContentLoaded", function () {
 /* ============================================================
    WOVEN SIDE CLOTH
    Loads and starts the gutter ribbons after the page has finished
-   loading, so a decoration never competes with the articles. Skipped
-   entirely under reduced motion, on narrow screens, and on a browser
-   that cannot play transparent WebM.
+   loading, so a decoration never competes with the articles.
    ============================================================ */
 (function () {
   var wrap = document.querySelector('[data-sidecloth]');
   if (!wrap) { return; }
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Same breakpoint as the stylesheet: below this there are no gutters.
-  var wideEnough = window.matchMedia && window.matchMedia('(min-width: 1200px)').matches;
-  var probe = document.createElement('video');
+  var probe   = document.createElement('video');
   var canPlay = !!(probe.canPlayType && probe.canPlayType('video/webm; codecs="vp8"'));
 
-  if (reduced || !wideEnough || !canPlay) {
-    // Nothing is fetched. Remove the markup so no empty boxes linger.
-    wrap.parentNode && wrap.parentNode.removeChild(wrap);
+  // These two never change for the life of the page, so the markup can go.
+  if (reduced || !canPlay) {
+    if (wrap.parentNode) { wrap.parentNode.removeChild(wrap); }
     return;
+  }
+
+  var vids    = Array.prototype.slice.call(wrap.querySelectorAll('.sidecloth__v'));
+  var started = false;
+
+  /* Width is NOT grounds for removing anything. Below 1200px the container
+     loses its gutters and the stylesheet hides the strip, but the window
+     can be widened afterwards -- and the Customizer renders the whole site
+     in a 980px iframe. Tearing the markup out on a narrow first paint meant
+     the cloth could never come back without a reload. So the width only
+     decides whether the videos are playing. */
+  function wide() {
+    return !window.matchMedia || window.matchMedia('(min-width: 1200px)').matches;
+  }
+
+  function play(v) {
+    var p = v.play();
+    if (p && typeof p.catch === 'function') { p.catch(function () {}); }
   }
 
   /* Draw one frame small and look for transparent pixels. The file is
      same-origin, so the canvas is readable. Roughly 15% of the frame is
      transparent when the alpha survives; anything under 2% means it did
-     not. */
+     not -- some browsers play VP8 but ignore the WebM alpha channel, which
+     would paint two black bars down the page. Checked rather than assumed
+     from the user agent. */
   function hasAlpha(video) {
     try {
       var c = document.createElement('canvas');
       c.width = 24;
       c.height = 96;
-      var ctx = c.getContext('2d', { willReadFrequently: false });
+      var ctx = c.getContext('2d');
       if (!ctx) { return true; }
       ctx.clearRect(0, 0, c.width, c.height);
       ctx.drawImage(video, 0, 0, c.width, c.height);
@@ -1239,59 +1255,94 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  function start() {
-    var vids = wrap.querySelectorAll('.sidecloth__v');
-
-    Array.prototype.forEach.call(vids, function (v) {
-      var src = v.getAttribute('data-src');
-      if (!src) { return; }
-
-      // Only reveal once a frame exists, otherwise the strip flashes black.
-      v.addEventListener('loadeddata', function () {
-        if (!hasAlpha(v)) {
-          // Some browsers play VP8 but ignore the WebM alpha channel, which
-          // would paint two black bars down the page instead of cloth. Checked
-          // rather than assumed from the user agent.
-          if (wrap.parentNode) { wrap.parentNode.removeChild(wrap); }
-          return;
-        }
-        var offset = parseFloat(v.getAttribute('data-offset') || '0');
-        if (offset > 0 && isFinite(v.duration) && offset < v.duration) {
-          // Stagger the two sides so they are not a mirrored pair in lockstep.
-          try { v.currentTime = offset; } catch (e) {}
-        }
-        v.classList.add('is-live');
-      }, { once: true });
-
-      v.addEventListener('error', function () {
-        // Missing or undecodable file: take the whole thing out rather than
-        // leaving two dead elements decoding nothing.
-        if (wrap.parentNode) { wrap.parentNode.removeChild(wrap); }
-      }, { once: true });
-
-      v.muted = true;            // belt and braces; autoplay needs it
-      v.src = src;
-      v.load();
-      var p = v.play();
-      if (p && typeof p.catch === 'function') { p.catch(function () {}); }
-    });
-
-    // Two video decoders running forever is rude. Stop them whenever the tab
-    // is in the background; the browser does not always do this itself.
-    document.addEventListener('visibilitychange', function () {
-      Array.prototype.forEach.call(vids, function (v) {
-        if (document.hidden) {
-          v.pause();
-        } else {
-          var p = v.play();
-          if (p && typeof p.catch === 'function') { p.catch(function () {}); }
-        }
-      });
-    });
+  function drop() {
+    if (wrap.parentNode) { wrap.parentNode.removeChild(wrap); }
+    vids = [];
   }
 
-  if (document.readyState === 'complete') { start(); }
-  else { window.addEventListener('load', start, { once: true }); }
+  function attach(v, src, after) {
+    if (!src) { return; }
+
+    v.addEventListener('loadeddata', function () {
+      if (!hasAlpha(v)) { drop(); return; }
+
+      var offset = parseFloat(v.getAttribute('data-offset') || '0');
+      if (offset > 0 && isFinite(v.duration) && offset < v.duration) {
+        // Stagger the two sides so they are not a mirrored pair in lockstep.
+        try { v.currentTime = offset; } catch (e) {}
+      }
+      v.classList.add('is-live');
+      if (after) { after(); }
+    }, { once: true });
+
+    v.addEventListener('error', function () { drop(); }, { once: true });
+
+    v.muted = true;            // belt and braces; autoplay needs it
+    v.src = src;
+    v.load();
+    play(v);
+  }
+
+  function start() {
+    if (started || !vids.length) { return; }
+    started = true;
+
+    var src = vids[0].getAttribute('data-src');
+
+    /* Fetched once into a blob, then both elements play that blob.
+
+       Pointing two <video> elements at the same URL issues two separate
+       requests: the first response has not finished when the second
+       starts, so there is nothing to reuse and the page pulls 1.7MB for
+       one 863KB file. Waiting for the first to report data does not help
+       either -- loadeddata fires on the first frame, long before the
+       response completes. A blob is the only way to guarantee one
+       download without relying on the server's cache headers. */
+    if (window.fetch && window.URL && URL.createObjectURL) {
+      fetch(src, { credentials: 'same-origin' })
+        .then(function (r) {
+          if (!r.ok) { throw new Error('bad status'); }
+          return r.blob();
+        })
+        .then(function (blob) {
+          var object = URL.createObjectURL(blob);
+          // Not revoked: both videos loop on it for the life of the page.
+          vids.forEach(function (v) { attach(v, object); });
+        })
+        .catch(function () {
+          // Network, CORS or memory trouble: fall back to the plain URL.
+          // Two requests is worse than one, but no cloth is worse still.
+          vids.forEach(function (v) { attach(v, src); });
+        });
+    } else {
+      vids.forEach(function (v) { attach(v, src); });
+    }
+
+    // Two video decoders running forever is rude. Stop them whenever the
+    // tab is in the background; the browser does not always do this itself.
+    document.addEventListener('visibilitychange', sync);
+  }
+
+  // Playing only while it is actually on screen and wide enough to be seen.
+  function sync() {
+    if (!started) { return; }
+    var on = wide() && !document.hidden;
+    vids.forEach(function (v) { if (on) { play(v); } else { v.pause(); } });
+  }
+
+  function consider() {
+    if (!wide()) { sync(); return; }
+    if (started) { sync(); } else { start(); }
+  }
+
+  var resizing;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizing);
+    resizing = setTimeout(consider, 200);
+  });
+
+  if (document.readyState === 'complete') { consider(); }
+  else { window.addEventListener('load', consider, { once: true }); }
 })();
 
 /* ============================================================
