@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$ab_bgm_src = get_template_directory_uri() . '/assets/tacurong-city-hymn.mp3';
+$ab_bgm_src = angbantayog_asset_url( 'assets/tacurong-city-hymn.mp3' );
 ?>
 
 <audio id="abBgm" loop preload="none" src="<?php echo esc_url( $ab_bgm_src ); ?>"></audio>

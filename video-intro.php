@@ -13,14 +13,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$ab_intro_src    = get_template_directory_uri() . '/assets/intro.mp4';
-$ab_intro_poster = get_template_directory_uri() . '/assets/intro-poster.jpg';
+$ab_intro_src = angbantayog_asset_url( 'assets/intro.mp4' );
+
+/* There has never been an intro-poster.jpg in the theme, so this attribute
+   was firing a 404 on every single page load. Emit it only if someone adds
+   the file later. */
+$ab_intro_poster = file_exists( get_template_directory() . '/assets/intro-poster.jpg' )
+	? angbantayog_asset_url( 'assets/intro-poster.jpg' )
+	: '';
 ?>
 
 <div class="ab-intro" id="abIntro" role="presentation">
 	<video class="ab-intro__vid" id="abIntroVid"
 		autoplay muted playsinline preload="auto"
-		poster="<?php echo esc_url( $ab_intro_poster ); ?>">
+		<?php if ( $ab_intro_poster ) : ?>poster="<?php echo esc_url( $ab_intro_poster ); ?>"<?php endif; ?>>
 		<source src="<?php echo esc_url( $ab_intro_src ); ?>" type="video/mp4">
 	</video>
 	<button type="button" class="ab-intro__skip" id="abIntroSkip">Laktawan</button>

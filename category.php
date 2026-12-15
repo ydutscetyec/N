@@ -77,7 +77,7 @@ $laganap = new WP_Query( array(
       <!-- Sidebar: promo + tabs -->
       <aside class="balita-sidebar">
         <div class="balita-promo">
-          <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/dspc-na.gif' ); ?>"
+          <img src="<?php echo esc_url( angbantayog_asset_url( 'assets/dspc-na.gif' ) ); ?>"
                alt="<?php esc_attr_e( 'DSPC Na!', 'ang-bantayog' ); ?>"
                loading="lazy" />
         </div>

@@ -23,6 +23,27 @@ function angbantayog_asset_version( $relative ) {
 }
 
 /**
+ * URL for a theme asset, stamped with the file's modification time.
+ *
+ * Images were being linked as bare URLs, so once a browser had cached one it
+ * kept serving those bytes no matter how many times the file was replaced on
+ * disk -- replacing patnugutan.gif changed nothing on screen until a hard
+ * refresh. The ?v= stamp changes whenever the file does, so a new banner
+ * appears the moment it is saved, and an unchanged one still caches forever.
+ *
+ * @param string $relative Path inside the theme, e.g. 'assets/patnugutan.gif'.
+ * @return string
+ */
+function angbantayog_asset_url( $relative ) {
+	$relative = ltrim( $relative, '/' );
+	return add_query_arg(
+		'v',
+		angbantayog_asset_version( $relative ),
+		get_template_directory_uri() . '/' . $relative
+	);
+}
+
+/**
  * Theme setup
  */
 function angbantayog_setup() {
@@ -147,7 +168,7 @@ function angbantayog_fallback_thumb( $index = 0 ) {
 		'article-4.svg', 'article-5.svg', 'article-6.svg',
 	);
 	$file = $fallbacks[ $index % count( $fallbacks ) ];
-	return get_template_directory_uri() . '/assets/' . $file;
+	return angbantayog_asset_url( 'assets/' . $file );
 }
 
 /**

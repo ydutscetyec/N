@@ -136,7 +136,7 @@ function angbantayog_mm_block( $title, $query, $more_url = '', &$shown = null, $
       <div class="portal__rail">
 
         <div class="promo">
-          <img class="promo__seal" src="<?php echo esc_url( get_template_directory_uri() . '/assets/ang-bantayog-seal.png' ); ?>" alt="" />
+          <img class="promo__seal" src="<?php echo esc_url( angbantayog_asset_url( 'assets/ang-bantayog-seal.png' ) ); ?>" alt="" />
           <p class="promo__kicker"><?php esc_html_e( 'Tinig ng mag-aaral', 'ang-bantayog' ); ?></p>
           <blockquote class="promo__quote"><?php esc_html_e( 'Ang pahayagan ng paaralan ay hindi palamuti. Ito ay boses, tala, at tungkulin.', 'ang-bantayog' ); ?></blockquote>
           <a class="promo__cta" href="<?php echo esc_url( angbantayog_section_url( 'opinyon' ) ); ?>"><?php esc_html_e( 'Basahin ang Opinyon', 'ang-bantayog' ); ?></a>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="<?php bloginfo( 'charset' ); ?>" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="<?php echo esc_url( get_template_directory_uri() . '/assets/ang-bantayog-seal.png' ); ?>" />
+  <link rel="icon" href="<?php echo esc_url( angbantayog_asset_url( 'assets/ang-bantayog-seal.png' ) ); ?>" />
   <?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
@@ -37,7 +37,7 @@
       <div class="masthead__wash" aria-hidden="true"></div>
       <div class="container masthead__inner">
         <a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">
-          <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/ang-bantayog-seal.png' ); ?>" alt="" class="brand__seal" />
+          <img src="<?php echo esc_url( angbantayog_asset_url( 'assets/ang-bantayog-seal.png' ) ); ?>" alt="" class="brand__seal" />
           <span class="brand__text">
             <strong class="brand__word">KISLAP ISIPAN</strong>
             <small class="brand__tagline"><?php esc_html_e( 'Balitang may saysay. Boses ng kabataan.', 'ang-bantayog' ); ?></small>

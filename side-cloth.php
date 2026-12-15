@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$ab_cloth = get_template_directory_uri() . '/assets/sidecloth.webm';
+$ab_cloth = angbantayog_asset_url( 'assets/sidecloth.webm' );
 ?>
 <div class="sidecloth" aria-hidden="true" data-sidecloth>
 	<video class="sidecloth__v sidecloth__v--left"

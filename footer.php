@@ -12,7 +12,7 @@
   <footer class="footer">
     <div class="container footer__grid">
       <div>
-        <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/ang-bantayog-seal.png' ); ?>" alt="" class="footer__seal" />
+        <img src="<?php echo esc_url( angbantayog_asset_url( 'assets/ang-bantayog-seal.png' ) ); ?>" alt="" class="footer__seal" />
         <h2><?php bloginfo( 'name' ); ?></h2>
         <p><?php echo esc_html( get_bloginfo( 'description', 'display' ) ? get_bloginfo( 'description', 'display' ) : __( 'Opisyal na online publication ng South Cotabato.', 'ang-bantayog' ) ); ?></p>
       </div>
@@ -28,7 +28,7 @@
       <!-- Online Publication Tungkol -->
       <div class="footer__publication">
         <img class="footer__publication-img"
-             src="<?php echo esc_url( get_template_directory_uri() . '/assets/online-publication-tungkol.gif' ); ?>"
+             src="<?php echo esc_url( angbantayog_asset_url( 'assets/online-publication-tungkol.gif' ) ); ?>"
              alt="<?php esc_attr_e( 'Online Publication Tungkol', 'ang-bantayog' ); ?>"
              loading="lazy" />
       </div>

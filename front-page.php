@@ -470,7 +470,7 @@ $nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) :
 			<!-- PATNUGUTAN GIF BANNER -->
 			<section class="patnugutan-banner" aria-label="<?php esc_attr_e( 'Patnugutan', 'ang-bantayog' ); ?>">
 				<div class="container">
-					<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/patnugutan.gif' ); ?>" 
+					<img src="<?php echo esc_url( angbantayog_asset_url( 'assets/patnugutan.gif' ) ); ?>" 
 						 alt="<?php esc_attr_e( 'Patnugutan - Ang Bantayog', 'ang-bantayog' ); ?>" 
 						 loading="lazy" 
 						 class="patnugutan__image" />
@@ -488,11 +488,11 @@ $nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) :
 
 			<!-- PROMO BLOCK -->
 				<div class="promo">
-					<img class="promo__seal" src="<?php echo esc_url( get_template_directory_uri() . '/assets/ang-bantayog-seal.png' ); ?>" alt="" />
+					<img class="promo__seal" src="<?php echo esc_url( angbantayog_asset_url( 'assets/ang-bantayog-seal.png' ) ); ?>" alt="" />
 					<p class="promo__kicker"><?php esc_html_e( 'Tinig ng mag-aaral', 'ang-bantayog' ); ?></p>
 					<blockquote class="promo__quote"><?php esc_html_e( 'Ang pahayagan ng paaralan ay hindi palamuti. Ito ay boses, tala, at tungkulin.', 'ang-bantayog' ); ?></blockquote>
 					<a class="promo__dspc" href="<?php echo esc_url( angbantayog_section_url( 'opinyon' ) ); ?>">
-						<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/dspc-na.gif' ); ?>" 
+						<img src="<?php echo esc_url( angbantayog_asset_url( 'assets/dspc-na.gif' ) ); ?>" 
 							alt="<?php esc_attr_e( 'DSPC Na!', 'ang-bantayog' ); ?>" 
 							loading="lazy" />
 					</a>
@@ -501,11 +501,11 @@ $nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) :
 				<!-- HANAPIN ANG SALITA (Word Search) -->
 				<div class="rail-block hanapin-salita">
 					<h3 class="rail-block__title"><?php esc_html_e( 'Hanapin ang Salita', 'ang-bantayog' ); ?></h3>
-					<a href="<?php echo esc_url( get_template_directory_uri() . '/assets/hanapin-salita.gif' ); ?>" 
+					<a href="<?php echo esc_url( angbantayog_asset_url( 'assets/hanapin-salita.gif' ) ); ?>" 
 						class="hanapin-salita__image" 
 						target="_blank" 
 						rel="noopener">
-						<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/hanapin-salita.gif' ); ?>" 
+						<img src="<?php echo esc_url( angbantayog_asset_url( 'assets/hanapin-salita.gif' ) ); ?>" 
 							 alt="<?php esc_attr_e( 'Hanapin ang Salita - Word Search Puzzle', 'ang-bantayog' ); ?>" 
 							 loading="lazy" />
 					</a>
