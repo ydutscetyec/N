@@ -2578,3 +2578,119 @@ body.error-page .container { max-width: 1400px !important; width: 100% !importan
   .side-rot__page.is-out { transition: none; }
   .side-rot__page.is-out { visibility: hidden; }
 }
+
+/* ============================================================
+   39. PRESYO NG LANGIS (oil price strip)
+   Full-width bar under the weather banner. Two groups -- locally
+   entered pump prices and live world crude -- separated by a rule,
+   wrapping onto their own lines on narrow screens.
+   ============================================================ */
+
+.oil {
+  margin-top: var(--gap-band, 22px);
+  background: var(--surface-2);
+  border-block: 1px solid var(--line);
+}
+
+.oil__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  padding-block: 12px;
+}
+
+.oil__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 18px;
+  border-right: 1px solid var(--line);
+}
+.oil__icon { width: 18px; height: 18px; flex: none; color: var(--brand); }
+.oil__title {
+  font-family: var(--nav);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+.oil__group { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.oil__group--crude { padding-left: 22px; border-left: 1px solid var(--line); }
+
+.oil__group-title {
+  margin: 0;
+  font-family: var(--nav);
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+.oil__asof { display: block; font-weight: 400; letter-spacing: .04em; text-transform: none; }
+
+.oil__cells { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+
+.oil__cell { display: flex; align-items: baseline; gap: 6px; }
+
+.oil__label {
+  font-family: var(--nav);
+  font-size: .64rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.oil__value {
+  font-family: var(--display);
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--ink);
+  /* Tabular figures: without them the numbers jitter sideways every time
+     the crude quote refreshes in place. */
+  font-variant-numeric: tabular-nums;
+}
+
+.oil__delta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: .68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* A rise in fuel is bad news and a rollback is good news, which is the
+   opposite of a stock ticker -- so up is the warning colour here, not
+   the success one. */
+.oil__delta--up   { color: var(--alert); }
+.oil__delta--down { color: #1e7a4a; }
+.oil__delta--flat { color: var(--ink-soft); }
+
+[data-theme="dark"] .oil__delta--down { color: #5fc08e; }
+[data-theme="dark"] .oil__delta--up   { color: #e97b7b; }
+
+.oil__credit {
+  margin: 0 0 0 auto;
+  font-size: .58rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.oil__credit a { text-decoration: underline; }
+
+/* Refreshing in place should be quiet, not a flash of rearranged text. */
+.oil.is-updating .oil__cells { opacity: .45; transition: opacity .2s ease; }
+
+@media (max-width: 900px) {
+  .oil__head { width: 100%; padding-right: 0; border-right: 0; }
+  .oil__group--crude { padding-left: 0; border-left: 0; }
+  .oil__group { width: 100%; }
+  .oil__credit { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oil.is-updating .oil__cells { transition: none; }
+}

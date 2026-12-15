@@ -438,6 +438,15 @@ $nak_steps = count( $nak_pool ) > ANGBANTAYOG_NAK_VISIBLE ? count( $nak_pool ) :
 			echo angbantayog_weather_banner_html(); // phpcs:ignore WordPress.Security.EscapeOutput
 			?>
 
+			<!-- OIL PRICE STRIP -->
+			<?php
+			/* Same arrangement as the weather banner above: the markup lives
+			   in a function so the REST route serves exactly the same thing
+			   and the two cannot drift apart. Returns an empty string when
+			   there is nothing to show. */
+			echo angbantayog_oil_strip_html(); // phpcs:ignore WordPress.Security.EscapeOutput
+			?>
+
 			<!-- ISPORTS -->
 			<section class="band" id="isports">
 				<div class="band-head">

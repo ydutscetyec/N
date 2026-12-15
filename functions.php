@@ -140,6 +140,13 @@ function angbantayog_scripts() {
 		'before'
 	);
 
+	// So does the oil strip.
+	wp_add_inline_script(
+		'ang-bantayog-script',
+		'window.angBantayogOilUrl = ' . wp_json_encode( esc_url_raw( rest_url( 'angbantayog/v1/oil' ) ) ) . ';',
+		'before'
+	);
+
 }
 add_action( 'wp_enqueue_scripts', 'angbantayog_scripts' );
 
@@ -1900,4 +1907,367 @@ function angbantayog_about_page() {
 function angbantayog_about_url() {
 	$about = angbantayog_about_page();
 	return $about ? get_permalink( $about ) : home_url( '/tungkol-sa-amin/' );
+}
+
+/* ============================================================
+   PRESYO NG LANGIS (oil prices)
+
+   Two halves, because they come from genuinely different worlds.
+
+   World crude is live: Brent and WTI from AmericasOilWatch, a keyless
+   JSON API, fetched server-side and cached. Their terms ask for
+   attribution, so the strip carries a credit link -- do not remove it.
+
+   Local pump prices are NOT live, and cannot be. The DOE publishes
+   Philippine retail prices as weekly PDFs with no API, JSON or CSV
+   behind them; the adjustment is announced Monday and takes effect
+   Tuesday. So those are entered by an editor under Settings ->
+   Presyo ng Langis, which is also simply what the paper already
+   reports each week.
+   ============================================================ */
+
+const ANGBANTAYOG_OIL_OPTION = 'angbantayog_local_fuel';
+const ANGBANTAYOG_OIL_CACHE  = 'angbantayog_crude_v1';
+
+/**
+ * Pull one benchmark from the API.
+ *
+ * @param string $slug 'wti' or 'brent'.
+ * @return array|false
+ */
+function angbantayog_crude_one( $slug ) {
+	$response = wp_remote_get(
+		'https://americasoilwatch.com/api/v1/' . $slug,
+		array( 'timeout' => 5, 'headers' => array( 'Accept' => 'application/json' ) )
+	);
+
+	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+		return false;
+	}
+
+	$body = json_decode( wp_remote_retrieve_body( $response ), true );
+	if ( ! is_array( $body ) || ! isset( $body['priceUsd'] ) || ! is_numeric( $body['priceUsd'] ) ) {
+		return false;
+	}
+
+	return array(
+		'price'    => (float) $body['priceUsd'],
+		'change'   => isset( $body['changePct'] ) && is_numeric( $body['changePct'] ) ? (float) $body['changePct'] : null,
+		'observed' => isset( $body['observedAt'] ) ? (string) $body['observedAt'] : '',
+		'contract' => isset( $body['contractLabel'] ) ? (string) $body['contractLabel'] : '',
+		'status'   => isset( $body['quoteStatus'] ) ? (string) $body['quoteStatus'] : '',
+	);
+}
+
+/**
+ * Both benchmarks, cached.
+ *
+ * Fifteen minutes: their CDN caches for five, so anything shorter just
+ * re-reads the same numbers, and "reasonable use" is a condition of the
+ * key-free access. A failure is cached too, briefly -- otherwise every
+ * visitor during an outage sits through a 5s timeout apiece.
+ */
+function angbantayog_crude_prices() {
+	$cached = get_transient( ANGBANTAYOG_OIL_CACHE );
+	if ( 'unavailable' === $cached ) {
+		return false;
+	}
+	if ( is_array( $cached ) ) {
+		return $cached;
+	}
+
+	$data = array(
+		'brent'   => angbantayog_crude_one( 'brent' ),
+		'wti'     => angbantayog_crude_one( 'wti' ),
+		'fetched' => time(),
+	);
+
+	// One of the two is enough to be worth showing; neither is a failure.
+	if ( ! $data['brent'] && ! $data['wti'] ) {
+		set_transient( ANGBANTAYOG_OIL_CACHE, 'unavailable', 5 * MINUTE_IN_SECONDS );
+		return false;
+	}
+
+	set_transient( ANGBANTAYOG_OIL_CACHE, $data, 15 * MINUTE_IN_SECONDS );
+	return $data;
+}
+
+/**
+ * The locally entered pump prices.
+ */
+function angbantayog_local_fuel() {
+	$saved = get_option( ANGBANTAYOG_OIL_OPTION, array() );
+	return wp_parse_args(
+		is_array( $saved ) ? $saved : array(),
+		array(
+			'area'      => 'SOCCSKSARGEN',
+			'effective' => '',
+			'gas'       => '',
+			'gas_d'     => '',
+			'diesel'    => '',
+			'diesel_d'  => '',
+			'kero'      => '',
+			'kero_d'    => '',
+		)
+	);
+}
+
+/**
+ * One price cell. $delta is the week-on-week change in pesos, or '' if
+ * the editor left it blank.
+ */
+function angbantayog_fuel_cell( $label, $price, $delta ) {
+	if ( '' === trim( (string) $price ) ) {
+		return '';
+	}
+
+	$dir  = '';
+	$mark = '';
+	if ( '' !== trim( (string) $delta ) && is_numeric( $delta ) ) {
+		$delta = (float) $delta;
+		if ( $delta > 0 ) {
+			$dir  = 'up';
+			/* translators: %s: peso amount of the increase. */
+			$mark = sprintf( __( 'taas ng %s', 'ang-bantayog' ), '₱' . number_format( abs( $delta ), 2 ) );
+		} elseif ( $delta < 0 ) {
+			$dir  = 'down';
+			/* translators: %s: peso amount of the rollback. */
+			$mark = sprintf( __( 'baba ng %s', 'ang-bantayog' ), '₱' . number_format( abs( $delta ), 2 ) );
+		} else {
+			$dir  = 'flat';
+			$mark = __( 'walang galaw', 'ang-bantayog' );
+		}
+	}
+
+	ob_start();
+	?>
+	<div class="oil__cell">
+		<span class="oil__label"><?php echo esc_html( $label ); ?></span>
+		<span class="oil__value">&#8369;<?php echo esc_html( number_format( (float) $price, 2 ) ); ?></span>
+		<?php if ( $dir ) : ?>
+			<span class="oil__delta oil__delta--<?php echo esc_attr( $dir ); ?>">
+				<span aria-hidden="true"><?php echo 'up' === $dir ? '&#9650;' : ( 'down' === $dir ? '&#9660;' : '&#8212;' ); ?></span>
+				<?php echo esc_html( $mark ); ?>
+			</span>
+		<?php endif; ?>
+	</div>
+	<?php
+	return ob_get_clean();
+}
+
+/**
+ * The strip. Shared by the template and the REST route so the two can
+ * never drift apart -- the same arrangement the weather banner uses.
+ */
+function angbantayog_oil_strip_html() {
+	$local = angbantayog_local_fuel();
+	$crude = angbantayog_crude_prices();
+
+	$cells  = angbantayog_fuel_cell( __( 'Gasolina', 'ang-bantayog' ), $local['gas'], $local['gas_d'] );
+	$cells .= angbantayog_fuel_cell( __( 'Diesel', 'ang-bantayog' ), $local['diesel'], $local['diesel_d'] );
+	$cells .= angbantayog_fuel_cell( __( 'Petrolyo', 'ang-bantayog' ), $local['kero'], $local['kero_d'] );
+
+	// Nothing entered and no crude reachable: render nothing at all rather
+	// than an empty bar taking up space on the front page.
+	if ( '' === $cells && ! $crude ) {
+		return '';
+	}
+
+	ob_start();
+	?>
+	<section class="oil" data-oil aria-label="<?php esc_attr_e( 'Presyo ng langis', 'ang-bantayog' ); ?>">
+		<div class="container oil__inner">
+
+			<div class="oil__head">
+				<svg class="oil__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+					<path d="M3 21h11V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v17Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+					<path d="M5.5 6.5h6v4h-6z" fill="currentColor" opacity=".35"/>
+					<path d="M14 8.5h2.6a1.4 1.4 0 0 1 1.4 1.4v7.2a1.8 1.8 0 0 0 3.6 0V11l-2.2-2.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+					<path d="M2 21h13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+				</svg>
+				<span class="oil__title"><?php esc_html_e( 'Presyo ng Langis', 'ang-bantayog' ); ?></span>
+			</div>
+
+			<?php if ( '' !== $cells ) : ?>
+				<div class="oil__group oil__group--local">
+					<p class="oil__group-title">
+						<?php echo esc_html( $local['area'] ); ?>
+						<?php if ( $local['effective'] ) : ?>
+							<span class="oil__asof"><?php echo esc_html( $local['effective'] ); ?></span>
+						<?php endif; ?>
+					</p>
+					<div class="oil__cells"><?php echo $cells; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above. ?></div>
+				</div>
+			<?php endif; ?>
+
+			<?php if ( $crude ) : ?>
+				<div class="oil__group oil__group--crude">
+					<p class="oil__group-title">
+						<?php esc_html_e( 'Pandaigdigang krudo', 'ang-bantayog' ); ?>
+						<span class="oil__asof"><?php esc_html_e( 'USD / bariles', 'ang-bantayog' ); ?></span>
+					</p>
+					<div class="oil__cells">
+						<?php
+						foreach ( array( 'brent' => 'Brent', 'wti' => 'WTI' ) as $key => $name ) :
+							if ( empty( $crude[ $key ] ) ) {
+								continue;
+							}
+							$row = $crude[ $key ];
+							$dir = null === $row['change'] ? '' : ( $row['change'] > 0 ? 'up' : ( $row['change'] < 0 ? 'down' : 'flat' ) );
+							?>
+							<div class="oil__cell">
+								<span class="oil__label"><?php echo esc_html( $name ); ?></span>
+								<span class="oil__value">$<?php echo esc_html( number_format( $row['price'], 2 ) ); ?></span>
+								<?php if ( $dir ) : ?>
+									<span class="oil__delta oil__delta--<?php echo esc_attr( $dir ); ?>">
+										<span aria-hidden="true"><?php echo 'up' === $dir ? '&#9650;' : ( 'down' === $dir ? '&#9660;' : '&#8212;' ); ?></span>
+										<?php echo esc_html( number_format( abs( $row['change'] ), 2 ) ); ?>%
+									</span>
+								<?php endif; ?>
+							</div>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			<?php endif; ?>
+
+			<p class="oil__credit">
+				<?php if ( $crude ) : ?>
+					<?php esc_html_e( 'Krudo:', 'ang-bantayog' ); ?>
+					<a href="https://americasoilwatch.com" rel="noopener nofollow" target="_blank">AmericasOilWatch</a>.
+				<?php endif; ?>
+				<?php esc_html_e( 'Lokal na presyo: DOE, lingguhan.', 'ang-bantayog' ); ?>
+			</p>
+
+		</div>
+	</section>
+	<?php
+	return ob_get_clean();
+}
+
+/**
+ * REST: the strip's markup, so it can refresh without a page load.
+ */
+function angbantayog_register_oil_route() {
+	register_rest_route(
+		'angbantayog/v1',
+		'/oil',
+		array(
+			'methods'             => 'GET',
+			'callback'            => 'angbantayog_oil_route',
+			'permission_callback' => '__return_true',
+		)
+	);
+}
+add_action( 'rest_api_init', 'angbantayog_register_oil_route' );
+
+function angbantayog_oil_route() {
+	return new WP_REST_Response( array( 'html' => angbantayog_oil_strip_html() ), 200 );
+}
+
+/* ---------- Settings -> Presyo ng Langis ---------- */
+
+function angbantayog_oil_menu() {
+	add_options_page(
+		__( 'Presyo ng Langis', 'ang-bantayog' ),
+		__( 'Presyo ng Langis', 'ang-bantayog' ),
+		'manage_options',
+		'angbantayog-oil',
+		'angbantayog_oil_settings_page'
+	);
+}
+add_action( 'admin_menu', 'angbantayog_oil_menu' );
+
+function angbantayog_oil_register_setting() {
+	register_setting(
+		'angbantayog_oil',
+		ANGBANTAYOG_OIL_OPTION,
+		array(
+			'type'              => 'array',
+			'sanitize_callback' => 'angbantayog_oil_sanitize',
+			'default'           => array(),
+		)
+	);
+}
+add_action( 'admin_init', 'angbantayog_oil_register_setting' );
+
+/**
+ * Prices are kept as strings, not floats: an empty field has to stay
+ * empty so the strip can leave that fuel out, and 0.00 is a real value
+ * (no change) that must survive a round trip.
+ */
+function angbantayog_oil_sanitize( $input ) {
+	$input = is_array( $input ) ? $input : array();
+	$clean = array(
+		'area'      => sanitize_text_field( $input['area'] ?? '' ),
+		'effective' => sanitize_text_field( $input['effective'] ?? '' ),
+	);
+
+	foreach ( array( 'gas', 'diesel', 'kero' ) as $fuel ) {
+		foreach ( array( $fuel, $fuel . '_d' ) as $field ) {
+			$raw = isset( $input[ $field ] ) ? trim( (string) $input[ $field ] ) : '';
+			$clean[ $field ] = ( '' === $raw || ! is_numeric( $raw ) ) ? '' : (string) (float) $raw;
+		}
+	}
+
+	return $clean;
+}
+
+function angbantayog_oil_settings_page() {
+	$v = angbantayog_local_fuel();
+	$fuels = array(
+		'gas'    => __( 'Gasolina (RON 91)', 'ang-bantayog' ),
+		'diesel' => __( 'Diesel', 'ang-bantayog' ),
+		'kero'   => __( 'Petrolyo / Kerosene', 'ang-bantayog' ),
+	);
+	?>
+	<div class="wrap">
+		<h1><?php esc_html_e( 'Presyo ng Langis', 'ang-bantayog' ); ?></h1>
+
+		<p style="max-width:40em">
+			<?php esc_html_e( 'Ang pandaigdigang presyo ng krudo (Brent at WTI) ay kusang nag-a-update tuwing 15 minuto. Ang lokal na presyo sa ibaba ay manu-manong inilalagay, dahil ang DOE ay naglalabas ng lingguhang PDF lamang at walang awtomatikong pinagkukunan. Karaniwang inaanunsyo tuwing Lunes, epektibo tuwing Martes.', 'ang-bantayog' ); ?>
+		</p>
+		<p>
+			<a href="https://doe.gov.ph/retail-pump-prices-mindanao" target="_blank" rel="noopener">
+				<?php esc_html_e( 'DOE Mindanao pump prices', 'ang-bantayog' ); ?>
+			</a>
+		</p>
+
+		<form method="post" action="options.php">
+			<?php settings_fields( 'angbantayog_oil' ); ?>
+			<?php $n = ANGBANTAYOG_OIL_OPTION; ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="ab-area"><?php esc_html_e( 'Lugar', 'ang-bantayog' ); ?></label></th>
+					<td><input id="ab-area" class="regular-text" type="text" name="<?php echo esc_attr( $n ); ?>[area]" value="<?php echo esc_attr( $v['area'] ); ?>">
+					<p class="description"><?php esc_html_e( 'Hal. SOCCSKSARGEN o Tacurong City', 'ang-bantayog' ); ?></p></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="ab-eff"><?php esc_html_e( 'Petsa / linggo', 'ang-bantayog' ); ?></label></th>
+					<td><input id="ab-eff" class="regular-text" type="text" name="<?php echo esc_attr( $n ); ?>[effective]" value="<?php echo esc_attr( $v['effective'] ); ?>">
+					<p class="description"><?php esc_html_e( 'Hal. Disyembre 15, 2026', 'ang-bantayog' ); ?></p></td>
+				</tr>
+				<?php foreach ( $fuels as $key => $label ) : ?>
+					<tr>
+						<th scope="row"><?php echo esc_html( $label ); ?></th>
+						<td>
+							<label><?php esc_html_e( 'Presyo kada litro', 'ang-bantayog' ); ?>
+								&#8369; <input type="number" step="0.01" min="0" style="width:8em"
+									name="<?php echo esc_attr( $n ); ?>[<?php echo esc_attr( $key ); ?>]"
+									value="<?php echo esc_attr( $v[ $key ] ); ?>">
+							</label>
+							&nbsp;&nbsp;
+							<label><?php esc_html_e( 'Taas / baba', 'ang-bantayog' ); ?>
+								&#8369; <input type="number" step="0.01" style="width:8em"
+									name="<?php echo esc_attr( $n ); ?>[<?php echo esc_attr( $key ); ?>_d]"
+									value="<?php echo esc_attr( $v[ $key . '_d' ] ); ?>">
+							</label>
+							<p class="description"><?php esc_html_e( 'Iwanang blangko ang presyo upang itago ang gasolinang ito. Negatibo = rollback (hal. -4.00).', 'ang-bantayog' ); ?></p>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			</table>
+			<?php submit_button(); ?>
+		</form>
+	</div>
+	<?php
 }

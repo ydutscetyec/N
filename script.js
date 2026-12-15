@@ -1293,3 +1293,54 @@ document.addEventListener("DOMContentLoaded", function () {
   if (document.readyState === 'complete') { start(); }
   else { window.addEventListener('load', start, { once: true }); }
 })();
+
+/* ============================================================
+   PRESYO NG LANGIS
+   Refreshes the crude half in place. The server caches the upstream
+   call for 15 minutes, so polling faster than that only re-reads the
+   same numbers; 5 minutes keeps the page current without hammering a
+   key-free API whose terms ask for reasonable use.
+   ============================================================ */
+(function () {
+  var strip = document.querySelector('[data-oil]');
+  if (!strip || !window.fetch || !window.angBantayogOilUrl) { return; }
+
+  var busy = false;
+
+  function refresh() {
+    // No point refreshing a strip nobody is looking at, and a backgrounded
+    // tab should not keep polling for hours.
+    if (busy || document.hidden) { return; }
+    busy = true;
+    strip.classList.add('is-updating');
+
+    fetch(window.angBantayogOilUrl, { credentials: 'same-origin' })
+      .then(function (response) {
+        if (!response.ok) { throw new Error('bad status'); }
+        return response.json();
+      })
+      .then(function (payload) {
+        if (!payload || !payload.html) { return; }
+        var holder = document.createElement('div');
+        holder.innerHTML = payload.html;
+        var fresh = holder.querySelector('[data-oil]');
+        // An empty reply means the API is down and nothing was entered
+        // locally. Leave the last good numbers up rather than blanking
+        // the strip; they are captioned with their own timestamp.
+        if (fresh && strip.parentNode) {
+          strip.parentNode.replaceChild(fresh, strip);
+          strip = fresh;
+        }
+      })
+      .catch(function () { /* keep whatever is on screen */ })
+      .then(function () {
+        busy = false;
+        strip.classList.remove('is-updating');
+      });
+  }
+
+  setInterval(refresh, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { refresh(); }
+  });
+})();
