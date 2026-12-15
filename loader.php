@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
   <div class="ab-load__stage">
     <div class="ab-load__content">
       <!-- The text that gets highlighted -->
-      <span class="ab-load__word">SDOSC Updates</span>
+      <span class="ab-load__word">KISLAP ISIPAN</span>
       
       <div class="ab-load__rule" aria-hidden="true"></div>
       

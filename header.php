@@ -39,7 +39,7 @@
         <a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">
           <img src="<?php echo esc_url( get_template_directory_uri() . '/assets/ang-bantayog-seal.png' ); ?>" alt="" class="brand__seal" />
           <span class="brand__text">
-            <strong class="brand__word">SDOSC Updates</strong>
+            <strong class="brand__word">KISLAP ISIPAN</strong>
             <small class="brand__tagline"><?php esc_html_e( 'Balitang may saysay. Boses ng kabataan.', 'ang-bantayog' ); ?></small>
           </span>
         </a>
