@@ -846,10 +846,17 @@ function angbantayog_theme_mode_boot() {
 	<script>
 	(function () {
 		try {
+			/* Light is the house style, so a visitor who has never chosen
+			   gets light whatever their OS is set to. Anyone who presses
+			   the toggle keeps their choice.
+
+			   This must agree with DEFAULT_THEME in script.js. It used to
+			   read prefers-color-scheme here while script.js hardcoded
+			   dark, so on a light machine the page painted light and then
+			   flipped to dark a moment later, which is exactly the flash
+			   this inline script exists to prevent. */
 			var saved = localStorage.getItem('angbantayog-theme');
-			var dark = saved ? saved === 'dark'
-				: (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-			document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+			document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
 		} catch (e) {}
 	})();
 	</script>

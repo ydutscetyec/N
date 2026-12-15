@@ -7,7 +7,10 @@
 
   var root = document.documentElement;
   var STORAGE_KEY = 'angbantayog-theme';
-  var DEFAULT_THEME = 'dark';
+  // Must match the inline boot script in functions.php, which sets the
+  // attribute before first paint; a mismatch shows as a flash of the wrong
+  // theme on load.
+  var DEFAULT_THEME = 'light';
 
   /* ---------- Light / dark mode ------------------------------------------ */
   function applyTheme(mode) {
@@ -30,8 +33,8 @@
     try { localStorage.setItem(STORAGE_KEY, mode); } catch (e) {}
   }
 
-  /* Dark is the house style, so a first-time visitor gets dark regardless of
-     their OS setting. Anyone who picks a mode keeps their choice. */
+  /* Light is the house style, so a first-time visitor gets light regardless
+     of their OS setting. Anyone who picks a mode keeps their choice. */
   applyTheme(storedTheme() || DEFAULT_THEME);
 
   document.addEventListener('click', function (e) {
